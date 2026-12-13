@@ -95,6 +95,14 @@ td{padding:9px 11px;border-bottom:1px solid #F1F5F9;vertical-align:middle}tr:las
 .uidlg-msg{white-space:pre-wrap;font-size:14px;line-height:1.5;word-break:break-word}.uidlg input{width:100%;margin-top:12px;padding:10px 12px;border:1px solid #CBD5E1;border-radius:8px;font-size:14px}
 .uidlg-btns{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}.uidlg-btns button{padding:9px 18px;border-radius:8px;border:1px solid #CBD5E1;background:#fff;color:#0F172A;font-size:14px;font-weight:600}.uidlg-btns button.ok{background:#059669;border-color:#059669;color:#fff}
 
+/* === LOADING OVERLAY === */
+.loading-overlay{position:fixed;inset:0;background:rgba(255,255,255,.85);backdrop-filter:blur(4px);z-index:99999;display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px}
+.loading-overlay.active{display:flex}
+.spinner{width:42px;height:42px;border:4px solid #E2E8F0;border-top-color:#10B981;border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-text{font-weight:700;font-size:13px;color:#0F172A}
+.loading-sub{font-size:11.5px;color:#64748B}
+
 /* === TAMBAHAN RESPONSIF: hamburger & overlay sidebar mobile === */
 .mobile-menu-btn{display:none!important}
 .sidebar-overlay{display:none;position:fixed;inset:0;background:rgba(15,23,42,.5);z-index:99;backdrop-filter:blur(2px)}
@@ -104,7 +112,7 @@ td{padding:9px 11px;border-bottom:1px solid #F1F5F9;vertical-align:middle}tr:las
 @media print{
   @page{size:A4 portrait;margin:12mm}
   body{background:#fff;font-size:10pt}
-  .sidebar,.topbar,.sheet-bar,.tabs,.toolbar,.action-cell,.no-print,.modal-bg,.btn,.sidebar-overlay,.mobile-menu-btn{display:none!important}
+  .sidebar,.topbar,.sheet-bar,.tabs,.toolbar,.action-cell,.no-print,.modal-bg,.btn,.sidebar-overlay,.mobile-menu-btn,.loading-overlay{display:none!important}
   .app.active,.main,.page.active{display:block!important}.content{padding:0!important}.page{display:none!important}
   .print-header{display:block!important;margin-bottom:12px;border-bottom:2px solid #333;padding-bottom:10px}
   .print-header-inner{display:flex;align-items:center;gap:14px}.print-logo{width:50px;height:50px;object-fit:contain}.print-club{font-weight:800;font-size:13pt}.print-addr,.print-meta{font-size:9pt;color:#555}.print-title{font-weight:700;font-size:12pt;margin-top:8px;text-align:center;text-transform:uppercase}.print-meta{text-align:center;margin-bottom:10px}
@@ -251,12 +259,25 @@ td{padding:9px 11px;border-bottom:1px solid #F1F5F9;vertical-align:middle}tr:las
   <div class="modal-foot"><button class="btn btn-outline btn-sm" onclick="closeModal('modal-import')">Batal</button><button class="btn btn-primary btn-sm" id="btnImportConfirm" onclick="confirmImport()" disabled>✓ Import</button></div>
 </div></div>
 
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="spinner"></div>
+  <div class="loading-text" id="loadingText">Memuat data...</div>
+  <div class="loading-sub" id="loadingSub">Mohon tunggu sebentar</div>
+</div>
+
 <script>
 const $=id=>document.getElementById(id), MONTHS=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'], MS=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Ags','Sep','Okt','Nov','Des'];
 const ROLE_ACCESS={superadmin:['dashboard','database','presensi','progres','pembayaran','akunsiswa','setting'],coach:['progres'],fieldadmin:['presensi'],payadmin:['pembayaran'],athlete:['akunsiswa']};
 const ROLE_LABELS={superadmin:'Super Admin',coach:'Pelatih',fieldadmin:'Admin Lapangan',payadmin:'Admin Pembayaran',athlete:'Atlet'};
 const PAGE_LABELS={dashboard:'Dashboard',database:'Database',presensi:'Presensi',progres:'Progres Latihan',pembayaran:'Pembayaran',akunsiswa:'Akun Siswa',setting:'Setting'};
 const PAGE_ICONS={dashboard:'🏠',database:'👥',presensi:'✅',progres:'📈',pembayaran:'💰',akunsiswa:'🎓',setting:'⚙️'};
+
+// === HELPER LOADING ===
+function showLoading(txt='Memuat data...',sub='Mohon tunggu sebentar'){
+  $('loadingText').textContent=txt; $('loadingSub').textContent=sub;
+  $('loadingOverlay').classList.add('active');
+}
+function hideLoading(){ $('loadingOverlay').classList.remove('active'); }
 
 // === TAMBAHAN RESPONSIF: kontrol sidebar mobile ===
 function toggleSidebar(){ $('sidebar').classList.toggle('open'); $('sidebarOverlay').classList.toggle('active'); }
@@ -338,18 +359,41 @@ function takeSnapshot(){
   SYNC.forEach(s=>{ const m={}; DB[s.key].map(s.row).filter(Boolean).forEach(r=>m[r.id]=JSON.stringify(r)); SNAP[s.t]=m; });
   SNAP.settings=JSON.stringify(settingsRow()); SNAP.loc=JSON.stringify({n:DB.settings.locations,d:DB.settings.defaultLocation}); SNAP.locNames=[...DB.settings.locations];
 }
+
+// === LOAD ALL — PARALEL ===
 async function loadAll(){
   try{
-    const [cats,items]=await Promise.all([fetchAll('curriculum_categories',['sort_order','name']),fetchAll('curriculum_items',['sort_order','name'])]);
-    ITEM_BY_NAME={}; ITEM_BY_ID={}; items.forEach(i=>{ ITEM_BY_NAME[i.name]=i.id; ITEM_BY_ID[i.id]=i.name; });
+    const tasks=[
+      fetchAll('curriculum_categories',['sort_order','name']),
+      fetchAll('curriculum_items',['sort_order','name']),
+      ...SYNC.map(s=>fetchAll(s.t,s.ord)),
+      fetchAll('locations',['name']),
+      sb.from('settings').select('*').eq('id',1).maybeSingle()
+    ];
+    if(REAL_ROLE==='superadmin') tasks.push(fetchAll('user_roles',['created_at']));
+
+    const results=await Promise.all(tasks);
+    const cats=results[0], items=results[1];
+    const syncResults=results.slice(2,2+SYNC.length);
+    const locs=results[2+SYNC.length];
+    const st=results[3+SYNC.length];
+    const rolesData=results[4+SYNC.length]||null;
+
+    ITEM_BY_NAME={}; ITEM_BY_ID={};
+    items.forEach(i=>{ ITEM_BY_NAME[i.name]=i.id; ITEM_BY_ID[i.id]=i.name; });
+
     const fresh=emptyDB();
     fresh.curriculum=cats.map(c=>({category:c.name,items:items.filter(i=>i.category_id===c.id).map(i=>({name:i.name,desc:i.description||''}))}));
-    for(const s of SYNC) fresh[s.key]=(await fetchAll(s.t,s.ord)).map(s.from);
-    const locs=await fetchAll('locations',['name']), st=await sb.from('settings').select('*').eq('id',1).maybeSingle();
+    SYNC.forEach((s,idx)=>{ fresh[s.key]=syncResults[idx].map(s.from); });
+
     if(st.error) throw new Error('settings: '+st.error.message);
     const x=st.data||{};
-    fresh.settings={fieldPayment:x.field_payment??10000,monthlyPayment:x.monthly_payment??150000,cutoffDate:x.cutoff_date||21,locations:locs.map(l=>l.name),defaultLocation:(locs.find(l=>l.is_default)||locs[0]||{}).name||'',clubName:x.club_name||'FutsalClub App',clubAddress:x.club_address||'',clubPhone:x.club_phone||'',clubEmail:x.club_email||'',clubLogo:x.club_logo||'',loginHero:x.login_hero||''};
-    if(REAL_ROLE==='superadmin') (await fetchAll('user_roles',['created_at'])).forEach(r=>fresh.admins[r.user_id]={name:r.name,role:r.role});
+    fresh.settings={
+      fieldPayment:x.field_payment??10000,monthlyPayment:x.monthly_payment??150000,cutoffDate:x.cutoff_date||21,
+      locations:locs.map(l=>l.name),defaultLocation:(locs.find(l=>l.is_default)||locs[0]||{}).name||'',
+      clubName:x.club_name||'FutsalClub App',clubAddress:x.club_address||'',clubPhone:x.club_phone||'',clubEmail:x.club_email||'',clubLogo:x.club_logo||'',loginHero:x.login_hero||''
+    };
+    if(REAL_ROLE==='superadmin'&&rolesData) rolesData.forEach(r=>fresh.admins[r.user_id]={name:r.name,role:r.role});
     DB=fresh; takeSnapshot(); return true;
   }catch(e){ console.error('loadAll',e); alert('❌ Gagal memuat data dari database:\n'+e.message); return false; }
 }
@@ -403,7 +447,8 @@ const showScreen=id=>{ document.querySelectorAll('.auth').forEach(a=>a.style.dis
 
 // Auth & Navigation
 async function bootAfterAuth(user){
-  const fail=msg=>{ alert(msg); try{sb.auth.signOut();}catch(e){} CURRENT_USER=REAL_ROLE=null; $('app').classList.remove('active'); showScreen('loginScreen'); return false; };
+  showLoading('Memuat data...','Mengambil data dari database');
+  const fail=msg=>{ hideLoading(); alert(msg); try{sb.auth.signOut();}catch(e){} CURRENT_USER=REAL_ROLE=null; $('app').classList.remove('active'); showScreen('loginScreen'); return false; };
   const r=await sb.from('user_roles').select('role,name').eq('user_id',user.id).maybeSingle();
   if(r.error) return fail('❌ Gagal memuat akun: '+r.error.message);
   let athleteId=null;
@@ -417,7 +462,7 @@ async function bootAfterAuth(user){
   }
   if(!await loadAll()) return fail('Silakan coba login lagi.');
   if(athleteId) CURRENT_USER=DB.athletes.find(x=>x.id===athleteId)||CURRENT_USER;
-  applySettingsToUI(); enterApp(); return true;
+  applySettingsToUI(); hideLoading(); enterApp(); return true;
 }
 async function loadPublicSettings(){
   if(!sb) return;
@@ -427,9 +472,14 @@ async function doLogin(){
   const u=$('loginUsername').value.trim(), p=$('loginPassword').value;
   if(!sb) return alert('Supabase belum dikonfigurasi (isi SUPABASE_URL dan SUPABASE_ANON_KEY).');
   if(!u||!p) return alert('Isi email & password');
-  const r=await sb.auth.signInWithPassword({email:u,password:p});
-  if(r.error) return alert('❌ '+(r.error.message==='Invalid login credentials'?'Email atau password salah':r.error.message));
-  await bootAfterAuth(r.data.user);
+  showLoading('Autentikasi...','Memeriksa akun Anda');
+  try{
+    const r=await sb.auth.signInWithPassword({email:u,password:p});
+    if(r.error){ hideLoading(); return alert('❌ '+(r.error.message==='Invalid login credentials'?'Email atau password salah':r.error.message)); }
+    showLoading('Memuat data...','Mengambil atlet, jadwal, presensi, dll.');
+    await bootAfterAuth(r.data.user);
+  }catch(e){ hideLoading(); alert('❌ '+e.message); }
+  finally{ hideLoading(); }
 }
 function enterApp(){
   $('loginScreen').style.display=$('registerScreen').style.display='none'; $('app').classList.add('active');
@@ -447,11 +497,15 @@ async function doRegister(){
   if(!sb) return alert('Supabase belum dikonfigurasi');
   if(!name||!email||!bd||!phone||!p1) return alert('Isi field bertanda *');
   if(p1!==p2) return alert('Password tidak sama'); if(p1.length<6) return alert('Password minimal 6 karakter');
-  const r=await sb.auth.signUp({email,password:p1,options:{data:{register_as:'athlete',name,gender:$('regGender').value,birth_place:$('regBirthPlace').value.trim(),birth_date:bd,school:$('regSchool').value.trim(),parent_phone:phone,address:$('regAddress').value.trim()}}});
-  if(r.error) return alert('❌ '+(/database error/i.test(r.error.message||'')?'Pendaftaran gagal. Nama lengkap mungkin sudah terdaftar (tambahkan inisial) atau data tidak valid.':r.error.message));
-  if(r.data?.session) try{ await sb.auth.signOut(); }catch(e){}
-  alert(`✅ Pendaftaran terkirim!\n\nNama: ${name}\nKU: ${calcKU(bd)}\n\nJika diminta, konfirmasi email Anda dulu. Setelah itu tunggu approval admin, lalu login dengan email & password.`);
-  showScreen('loginScreen');
+  showLoading('Mendaftarkan akun...','Mohon tunggu sebentar');
+  try{
+    const r=await sb.auth.signUp({email,password:p1,options:{data:{register_as:'athlete',name,gender:$('regGender').value,birth_place:$('regBirthPlace').value.trim(),birth_date:bd,school:$('regSchool').value.trim(),parent_phone:phone,address:$('regAddress').value.trim()}}});
+    hideLoading();
+    if(r.error) return alert('❌ '+(/database error/i.test(r.error.message||'')?'Pendaftaran gagal. Nama lengkap mungkin sudah terdaftar (tambahkan inisial) atau data tidak valid.':r.error.message));
+    if(r.data?.session) try{ await sb.auth.signOut(); }catch(e){}
+    alert(`✅ Pendaftaran terkirim!\n\nNama: ${name}\nKU: ${calcKU(bd)}\n\nJika diminta, konfirmasi email Anda dulu. Setelah itu tunggu approval admin, lalu login dengan email & password.`);
+    showScreen('loginScreen');
+  }catch(e){ hideLoading(); alert('❌ '+e.message); }
 }
 async function logout(){
   try{ await sb.auth.signOut(); }catch(e){}
@@ -861,7 +915,6 @@ function downloadTemplate(){
   ws['!cols']=Array(7).fill({wch:20}); XLSX.utils.book_append_sheet(wb,ws,'Template_Atlet'); XLSX.writeFile(wb,'Template_Import_Atlet.xlsx');
 }
 function printPage(){
-  // === TAMBAHAN: deteksi iframe → tawarkan buka tab baru ===
   if(window.self!==window.top){
     if(confirm('Print di dalam Google Sites/iframe mungkin diblokir browser.\n\nKlik OK untuk membuka aplikasi di tab baru, lalu print dari sana.')){
       openInNewTab();
@@ -878,11 +931,11 @@ function printPage(){
 // INIT
 document.addEventListener('DOMContentLoaded',async()=>{
   if(!sb||SUPABASE_URL.includes('ISI-')) alert('⚠️ Isi SUPABASE_URL dan SUPABASE_ANON_KEY di bagian atas blok script pada file ini.');
-  // === TAMBAHAN: tampilkan tombol "Buka di Tab Baru" jika di iframe ===
   if(window.self!==window.top){ const b=$('btnOpenTab'); if(b) b.style.display='inline-flex'; }
+  showLoading('Memuat aplikasi...','Menyiapkan data pengaturan');
   await loadPublicSettings(); applySettingsToUI();
   let session=null; try{ session=(await sb.auth.getSession()).data?.session; }catch(e){ console.error(e); }
-  if(session) await bootAfterAuth(session.user); else $('loginScreen').style.display='grid';
+  if(session) await bootAfterAuth(session.user); else { hideLoading(); $('loginScreen').style.display='grid'; }
 });
 </script>
 </body>
