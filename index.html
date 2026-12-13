@@ -227,7 +227,6 @@ td{padding:9px 11px;border-bottom:1px solid #F1F5F9;vertical-align:middle}tr:las
         <div class="page-title"><span class="crumb">/ </span><span id="pageLabel">Dashboard</span></div>
       </div>
       <div class="topbar-actions">
-        <button class="btn btn-outline btn-sm no-print" id="btnOpenTab" onclick="openInNewTab()" style="display:none">↗️ Buka di Tab Baru</button>
         <button class="btn btn-outline btn-sm no-print" onclick="printPage()">🖨️ Print A4</button>
         <select class="role-selector no-print" id="roleSelector" onchange="switchRole(this.value)" style="display:none">
           <option value="superadmin">Preview: Super Admin</option><option value="coach">Preview: Pelatih</option><option value="fieldadmin">Preview: Admin Lapangan</option><option value="payadmin">Preview: Admin Pembayaran</option><option value="athlete">Preview: Atlet</option>
@@ -285,12 +284,6 @@ function hideLoading(){ $('loadingOverlay').classList.remove('active'); }
 // === TAMBAHAN RESPONSIF: kontrol sidebar mobile ===
 function toggleSidebar(){ $('sidebar').classList.toggle('open'); $('sidebarOverlay').classList.toggle('active'); }
 function closeSidebar(){ $('sidebar').classList.remove('open'); $('sidebarOverlay').classList.remove('active'); }
-// === TAMBAHAN: buka di tab baru (untuk print di Google Sites iframe) ===
-function openInNewTab(){
-  const url=location.href;
-  try{ window.open(url,'_blank','noopener'); }
-  catch(e){ alert('Tidak bisa membuka tab baru dari sini. Salin link ini ke browser: '+url); }
-}
 
 // Dialog dalam halaman (aman di iframe Google Sites)
 (()=>{
@@ -489,7 +482,7 @@ async function bootAfterAuth(user){
     REAL_ROLE=CURRENT_ROLE='athlete'; athleteId=a.data.id; CURRENT_USER={id:athleteId,name:'Atlet'};
   }
   if(!await loadAll()) return fail('Silakan coba login lagi.');
-  await loadPermissions(); // <--- Muat hak akses dari DB
+  await loadPermissions();
   if(athleteId) CURRENT_USER=DB.athletes.find(x=>x.id===athleteId)||CURRENT_USER;
   applySettingsToUI(); hideLoading(); enterApp(); return true;
 }
@@ -532,8 +525,6 @@ async function doRegister(){
     hideLoading();
     if(r.error) return alert('❌ '+(/database error/i.test(r.error.message||'')?'Pendaftaran gagal. Nama lengkap mungkin sudah terdaftar (tambahkan inisial) atau data tidak valid.':r.error.message));
     if(r.data?.session) try{ await sb.auth.signOut(); }catch(e){}
-    
-    // Notifikasi Pendaftaran Berhasil
     alert(`✅ Pendaftaran Berhasil!\n\nHalo ${name}, data Anda sudah masuk ke sistem kami.\n\n⚠️ STATUS: MENUNGGU PERSETUJUAN ADMIN.\nAnda baru bisa login setelah Admin menyetujui pendaftaran Anda. Silakan cek kembali secara berkala.`);
     showScreen('loginScreen');
   }catch(e){ hideLoading(); alert('❌ '+e.message); }
@@ -883,7 +874,6 @@ function renderSetting(){
   const s=DB.settings, views={
     nominal:()=>`<div class="card"><div class="card-head"><div class="card-title">💵 Nominal Pembayaran</div></div><div class="card-body"><div class="setting-row"><div><div class="lbl">Pembayaran Lapangan</div><div class="hint">Per kehadiran sesi</div></div><input type="number" id="set_field" value="${s.fieldPayment}"></div><div class="setting-row"><div><div class="lbl">Pembayaran Bulanan</div><div class="hint">Kewajiban rutin atlet aktif</div></div><input type="number" id="set_monthly" value="${s.monthlyPayment}"></div><div class="setting-row"><div><div class="lbl">Tanggal Cutoff</div><div class="hint">Daftar ≥ tgl ini dihitung 1 bulan penuh</div></div><input type="number" id="set_cutoff" value="${s.cutoffDate}"></div><div style="margin-top:14px;text-align:right"><button class="btn btn-primary btn-sm" onclick="saveSetNominal()">💾 Simpan</button></div></div></div>`,
     lokasi:()=>`<div class="card"><div class="card-head"><div class="card-title">📍 Daftar Lokasi Latihan</div><button class="btn btn-primary btn-sm" onclick="addLocation()">+ Tambah Lokasi</button></div><div class="card-body">${s.locations.length?s.locations.map((l,i)=>`<div class="setting-row"><div><div class="lbl">${esc(l)}</div>${s.defaultLocation===l?'<div class="hint" style="color:var(--pri)">✓ Default</div>':''}</div><div style="display:flex;gap:5px;justify-content:flex-end">${s.defaultLocation!==l?`<button class="btn btn-outline btn-xs" onclick="setDefaultLocation('${l.replace(/'/g,"\\'")}')">Jadikan Default</button>`:''}${s.locations.length>1?`<button class="btn btn-danger btn-xs" onclick="deleteLocation(${i})">Hapus</button>`:''}</div></div>`).join(''):'<div class="empty">Belum ada lokasi</div>'}</div></div>`,
-    // UPDATE KURIKULUM CRUD
     kurikulum:()=>`<div class="card"><div class="card-head"><div class="card-title">📚 Kurikulum Futsal Academy</div><button class="btn btn-primary btn-sm" onclick="addCategory()">+ Tambah Kategori</button></div><div class="card-body">
       ${DB.curriculum.map(c=>`
         <div style="background:#F8FAFC;padding:10px 14px;border-radius:9px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center">
@@ -911,7 +901,6 @@ function renderSetting(){
     </div></div>`,
     profil:()=>`<div class="card"><div class="card-head"><div class="card-title">🏟️ Profil Club</div></div><div class="card-body"><div class="setting-row"><div><div class="lbl">Logo Club</div><div class="hint">PNG/JPG max 2MB</div></div><div style="display:flex;gap:8px;align-items:center"><div class="logo-preview" id="logoPreview">${s.clubLogo?`<img src="${s.clubLogo}">`:'<span style="font-size:22px">⚽</span>'}</div><input type="file" accept="image/*" onchange="uploadLogo(this)" style="padding:6px;border:1.5px solid var(--bdr);border-radius:8px;font-size:11px"></div></div><div class="setting-row"><div class="lbl">Nama Club</div><input id="set_clubname" value="${esc(s.clubName)}"></div><div class="setting-row"><div class="lbl">Alamat</div><input id="set_clubaddr" value="${esc(s.clubAddress)}"></div><div class="setting-row"><div class="lbl">No. HP</div><input id="set_clubphone" value="${esc(s.clubPhone)}"></div><div class="setting-row"><div class="lbl">Email</div><input id="set_clubemail" value="${esc(s.clubEmail)}"></div><div style="margin-top:14px;text-align:right"><button class="btn btn-primary btn-sm" onclick="saveSetProfil()">💾 Simpan</button></div></div></div>`,
     login:()=>`<div class="card"><div class="card-head"><div class="card-title">🖥️ Pengaturan Teks Halaman Login</div></div><div class="card-body"><div class="notice" style="margin-bottom:12px">Gunakan editor di bawah ini untuk mengubah teks di halaman depan (sebelum login). Anda bisa menebalkan huruf, mengubah ukuran, dan mengatur posisi (mirip Microsoft Word).</div><div class="editor-toolbar">${[['bold','<b>B</b>','Tebal'],['italic','<i>I</i>','Miring'],['underline','<u>U</u>','Garis Bawah'],['fontSize','A+','Besar','5'],['fontSize','A','Normal','3'],['fontSize','A-','Kecil','1'],['justifyLeft','⬅','Kiri'],['justifyCenter','↔','Tengah'],['justifyRight','➡','Kanan'],['insertUnorderedList','•','List']].map(([c,t,ti,v])=>`<button class="editor-btn" onclick="formatDoc('${c}'${v?`,'${v}'`:''})" title="${ti}">${t}</button>`).join('')}</div><div id="editorContent" class="editor-content" contenteditable="true">${s.loginHero||''}</div><div style="margin-top:14px;text-align:right"><button class="btn btn-primary btn-sm" onclick="saveLoginPage()">💾 Simpan Tampilan</button></div></div></div>`,
-    // UPDATE HAK AKSES & USER
     user:()=>`<div class="notice-green" style="margin-bottom:14px;line-height:1.6">
       <b>⚙️ Pengaturan Hak Akses</b><br>
       Centang menu yang boleh diakses oleh masing-masing role, lalu klik <b>Simpan</b>.
@@ -1115,24 +1104,36 @@ function downloadTemplate(){
   const wb=XLSX.utils.book_new(), ws=XLSX.utils.aoa_to_sheet([['Nama','JK','Tempat Lahir','Tanggal Lahir','Sekolah','HP Ortu','Status'],['Contoh: Budi Santoso','L','Pandeglang','2014-03-12','SDN 1 Pandeglang','0812-xxxx','Aktif']]);
   ws['!cols']=Array(7).fill({wch:20}); XLSX.utils.book_append_sheet(wb,ws,'Template_Atlet'); XLSX.writeFile(wb,'Template_Import_Atlet.xlsx');
 }
-function printPage(){
-  if(window.self!==window.top){
-    if(confirm('Print di dalam Google Sites/iframe mungkin diblokir browser.\n\nKlik OK untuk membuka aplikasi di tab baru, lalu print dari sana.')){
-      openInNewTab();
-    }
-    return;
+
+// === FUNGSI PRINT DENGAN POP-UP ===
+async function printPage(){
+  // 1. Munculkan pop-up dialog internal aplikasi
+  const yakin = await askConfirm('Apakah Anda ingin mencetak halaman ini sekarang?');
+  
+  // 2. Jika pengguna klik OK (true), lanjut proses print
+  if(yakin){
+    const logo=DB.settings.clubLogo, pl=$('printLogo'); 
+    pl.style.display=logo?'block':'none'; 
+    if(logo) pl.src=logo;
+    
+    $('printClubName').textContent=$('printFooterLeft').textContent=DB.settings.clubName; 
+    $('printClubAddr').textContent=DB.settings.clubAddress;
+    $('printTitle').textContent=(PAGE_LABELS[ACTIVE_PAGE]||ACTIVE_PAGE).toUpperCase(); 
+    $('printFooterRight').textContent='FutsalClub App';
+    
+    const sub=ACTIVE_PAGE==='presensi'||ACTIVE_PAGE==='pembayaran'?` · Periode: ${monthName(+PRES_MONTH)} 2026`:ACTIVE_PAGE==='database'&&DB_TAB==='jadwal'?` · Periode: ${monthName(+JADWAL_MONTH)} ${JADWAL_YEAR}`:'';
+    $('printMeta').textContent='Dicetak: '+new Date().toLocaleString('id-ID')+sub; 
+    
+    // 3. Jalankan print dengan sedikit jeda
+    setTimeout(() => {
+      window.print();
+    }, 500);
   }
-  const logo=DB.settings.clubLogo, pl=$('printLogo'); pl.style.display=logo?'block':'none'; if(logo) pl.src=logo;
-  $('printClubName').textContent=$('printFooterLeft').textContent=DB.settings.clubName; $('printClubAddr').textContent=DB.settings.clubAddress;
-  $('printTitle').textContent=(PAGE_LABELS[ACTIVE_PAGE]||ACTIVE_PAGE).toUpperCase(); $('printFooterRight').textContent='FutsalClub App';
-  const sub=ACTIVE_PAGE==='presensi'||ACTIVE_PAGE==='pembayaran'?` · Periode: ${monthName(+PRES_MONTH)} 2026`:ACTIVE_PAGE==='database'&&DB_TAB==='jadwal'?` · Periode: ${monthName(+JADWAL_MONTH)} ${JADWAL_YEAR}`:'';
-  $('printMeta').textContent='Dicetak: '+new Date().toLocaleString('id-ID')+sub; window.print();
 }
 
 // INIT
 document.addEventListener('DOMContentLoaded',async()=>{
   if(!sb||SUPABASE_URL.includes('ISI-')) alert('⚠️ Isi SUPABASE_URL dan SUPABASE_ANON_KEY di bagian atas blok script pada file ini.');
-  if(window.self!==window.top){ const b=$('btnOpenTab'); if(b) b.style.display='inline-flex'; }
   showLoading('Memuat aplikasi...','Menyiapkan data pengaturan');
   await loadPublicSettings(); applySettingsToUI();
   let session=null; try{ session=(await sb.auth.getSession()).data?.session; }catch(e){ console.error(e); }
