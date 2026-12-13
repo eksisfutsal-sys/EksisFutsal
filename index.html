@@ -103,39 +103,80 @@ td{padding:9px 11px;border-bottom:1px solid #F1F5F9;vertical-align:middle}tr:las
 .loading-text{font-weight:700;font-size:13px;color:#0F172A}
 .loading-sub{font-size:11.5px;color:#64748B}
 
-/* === TAMBAHAN RESPONSIF: hamburger & overlay sidebar mobile === */
+/* === TAMBAHAN RESPONSIF === */
 .mobile-menu-btn{display:none!important}
 .sidebar-overlay{display:none;position:fixed;inset:0;background:rgba(15,23,42,.5);z-index:99;backdrop-filter:blur(2px)}
 .sidebar-overlay.active{display:block}
 
 .print-header,.print-footer,.print-only{display:none}
+
+/* === PERBAIKAN CSS PRINT === */
 @media print{
   @page{size:A4 portrait;margin:15mm 12mm}
   body{background:#fff;font-size:10pt}
+  
+  /* Sembunyikan navigasi UI */
   .sidebar,.topbar,.sheet-bar,.tabs,.toolbar,.action-cell,.no-print,.modal-bg,.btn,.sidebar-overlay,.mobile-menu-btn,.loading-overlay{display:none!important}
-  .app.active,.main,.page.active{display:block!important}.content{padding:0!important}.page{display:none!important}
-  .print-header{display:block!important;border-bottom:2px solid #333;padding-bottom:10px;margin-bottom:20px}
-  .print-header-inner{display:flex;align-items:center;gap:14px}
-  .print-logo{width:55px;height:55px;object-fit:contain}
-  .print-club{font-weight:800;font-size:14pt;line-height:1.2}
-  .print-addr{font-size:9pt;color:#555;margin-top:2px}
-  .print-title{font-weight:700;font-size:12pt;margin-top:15px;text-align:center;text-transform:uppercase;border-bottom:1px solid #ccc;padding-bottom:6px}
-  .print-meta{text-align:center;margin-bottom:15px;font-size:9pt;color:#555}
+  
+  /* Tampilkan halaman aktif saja */
+  .app.active,.main,.page.active{display:block!important}
+  .content{padding:0!important}
+  .page{display:none!important}
+  
+  /* --- KOP SURAT (HEADER) --- */
+  .print-header{
+    display:block!important;
+    border-bottom:2px solid #333;
+    padding-bottom:10px;
+    margin-bottom:20px;
+  }
+  .print-header-inner{
+    display:flex;
+    align-items:center;
+    gap:14px;
+  }
+  /* Memastikan logo tampil */
+  .print-logo{
+    display:block!important;
+    width:60px;height:60px;object-fit:contain;
+  }
+  .print-club{font-weight:800;font-size:14pt;line-height:1.2;color:#000}
+  .print-addr{font-size:9pt;color:#333;margin-top:2px}
+  .print-title{font-weight:700;font-size:12pt;margin-top:15px;text-align:center;text-transform:uppercase;border-bottom:1px solid #ccc;padding-bottom:6px;color:#000}
+  .print-meta{text-align:center;margin-bottom:15px;font-size:9pt;color:#333}
+
+  /* --- ISI KONTEN --- */
   .card,.stat,.info-card{box-shadow:none!important;border:1px solid #999!important;page-break-inside:avoid;margin-bottom:12px}
-  .stats,tr{page-break-inside:avoid}table{font-size:9pt;width:100%;border-collapse:collapse}
-  th{background:#e5e7eb!important;-webkit-print-color-adjust:exact;print-color-adjust:exact;border:1px solid #999!important;padding:6px!important}
-  td{border:1px solid #ccc!important;padding:6px!important}
-  .print-footer{display:flex!important;position:fixed;bottom:5mm;left:12mm;right:12mm;justify-content:space-between;font-size:8pt;color:#666;border-top:1px solid #ccc;padding-top:5px}
+  .stats,tr{page-break-inside:avoid}
+  table{font-size:9pt;width:100%;border-collapse:collapse}
+  th{background:#e5e7eb!important;-webkit-print-color-adjust:exact;print-color-adjust:exact;border:1px solid #999!important;padding:6px!important;color:#000}
+  td{border:1px solid #ccc!important;padding:6px!important;color:#000}
+
+  /* --- FOOTER --- */
+  .print-footer{
+    display:flex!important;
+    position:fixed;
+    bottom:5mm;left:12mm;right:12mm;
+    justify-content:space-between;
+    font-size:8pt;color:#666;
+    border-top:1px solid #ccc;
+    padding-top:5px;
+  }
+  
   .print-only{display:table-cell!important}
-  .student-hero{background:#f0f0f0!important;color:#000!important;border:1px solid #ccc}.student-hero::before{display:none}.student-hero-info h2{color:#000}.student-hero-info .meta{color:#333}
+  .student-hero{background:#f0f0f0!important;color:#000!important;border:1px solid #ccc}
+  .student-hero::before{display:none}
+  .student-hero-info h2{color:#000}
+  .student-hero-info .meta{color:#333}
   .badge,.pill{border:1px solid #999!important;background:#fff!important;color:#000!important;-webkit-print-color-adjust:exact}
 }
+
 @media(max-width:900px){
   .auth,.app.active,.setting-row,.two-col,.form-grid{grid-template-columns:1fr}
   .auth-brand{display:none}
   .auth-form-wrap{padding:18px}
   .auth-form h2{font-size:20px}
-  .sidebar{position:fixed;left:-100%;transition:left .25s ease;z-index:100;height:100vh;box-shadow:0 0 24px rgba(15,23,42,.3)}
+  .sidebar{position:fixed;left:-100%;transition:left .25s ease;z-index:100;height:100vh;height:100dvh;box-shadow:0 0 24px rgba(15,23,42,.3)}
   .sidebar.open{left:0}
   .sidebar-overlay.active{display:block}
   .mobile-menu-btn{display:inline-flex!important}
@@ -201,7 +242,7 @@ td{padding:9px 11px;border-bottom:1px solid #F1F5F9;vertical-align:middle}tr:las
       <div class="field"><label>Nama Lengkap *</label><input id="regName" placeholder="Sesuai akta"></div>
       <div class="field"><label>Jenis Kelamin *</label><select id="regGender"><option value="L">Laki-laki</option><option value="P">Perempuan</option></select></div>
       <div class="field"><label>Tempat Lahir *</label><input id="regBirthPlace" placeholder="Kota"></div>
-      <div class="field"><label>Tanggal Lahir *</label><input id="regBirthDate" type="date"></div>
+      <div class="field"><label>Tanggal Lahir *</label><input type="date" id="regBirthDate"></div>
       <div class="field"><label>Asal Sekolah</label><input id="regSchool" placeholder="SDN/SMPN..."></div>
       <div class="field"><label>HP Orang Tua *</label><input id="regParentPhone" placeholder="08xx"></div>
     </div>
