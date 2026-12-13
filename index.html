@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
 <title>FutsalClub App v6</title>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{--pri:#10B981;--pri-d:#059669;--pri-s:#D1FAE5;--side:#0F172A;--bg:#F1F5F9;--txt:#0F172A;--mut:#64748B;--bdr:#E2E8F0;--dgr:#EF4444;--wrn:#F59E0B;--inf:#3B82F6;--pur:#8B5CF6}
@@ -218,7 +219,7 @@ tbody tr:hover{background:#F8FAFC}
     <div class="auth-form">
       <h2>Masuk</h2>
       <p class="sub">Login sesuai akun Anda</p>
-      <div class="field"><label>Username / Nama Lengkap</label><input type="text" id="loginUsername" placeholder="Username atau nama lengkap atlet"></div>
+      <div class="field"><label>Email</label><input type="email" id="loginUsername" placeholder="nama@email.com" autocomplete="username"></div>
       <div class="field"><label>Password</label><input type="password" id="loginPassword" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()"></div>
       <button class="btn btn-primary btn-full" onclick="doLogin()">Masuk →</button>
       <div class="notice">⚠️ Atlet baru hanya bisa login setelah <b>di-approve admin</b>.</div>
@@ -246,7 +247,8 @@ tbody tr:hover{background:#F8FAFC}
         <div class="field"><label>HP Orang Tua *</label><input id="regParentPhone" placeholder="08xx"></div>
       </div>
       <div class="field"><label>Alamat</label><textarea id="regAddress" rows="2"></textarea></div>
-      <div class="notice-green" style="margin-bottom:11px"><b>🎯 Username login = Nama Lengkap</b><br>Pastikan nama unik. Jika sudah dipakai, tambahkan inisial.</div>
+      <div class="field"><label>Email * (untuk login)</label><input type="email" id="regEmail" placeholder="nama@email.com" autocomplete="email"></div>
+      <div class="notice-green" style="margin-bottom:11px"><b>🎯 Login memakai Email</b><br>Nama lengkap harus unik. Jika sudah dipakai, tambahkan inisial.</div>
       <div class="form-grid">
         <div class="field"><label>Password *</label><input type="password" id="regPassword" placeholder="Min 6 karakter"></div>
         <div class="field"><label>Ulangi Password *</label><input type="password" id="regPassword2"></div>
@@ -346,100 +348,170 @@ var ROLE_LABELS={superadmin:'Super Admin',coach:'Pelatih',fieldadmin:'Admin Lapa
 var PAGE_LABELS={dashboard:'Dashboard',database:'Database',presensi:'Presensi',progres:'Progres Latihan',pembayaran:'Pembayaran',akunsiswa:'Akun Siswa',setting:'Setting'};
 var PAGE_ICONS={dashboard:'🏠',database:'👥',presensi:'✅',progres:'📈',pembayaran:'💰',akunsiswa:'🎓',setting:'⚙️'};
 
-var DEFAULT_DB={
-  admins:{
-    superadmin:{password:'admin123',name:'Super Admin',role:'superadmin'},
-    adminlapangan:{password:'admin123',name:'Admin Lapangan',role:'fieldadmin'},
-    adminbayar:{password:'admin123',name:'Admin Pembayaran',role:'payadmin'},
-    pelatih:{password:'admin123',name:'Pelatih',role:'coach'}
-  },
-  athletes:[
-    {id:'2612001',name:'Budi Santoso',gender:'L',birthPlace:'Pandeglang',birthDate:'2014-03-12',ku:'U-12',status:'Aktif',school:'SDN 1 Pandeglang',parentPhone:'0812-1111-2222',address:'Jl. Raya No. 45',password:'budi123',approved:true,joinDate:'2026-12-01',createdAt:'2026-12-01'},
-    {id:'2612002',name:'Andi Wijaya',gender:'L',birthPlace:'Serang',birthDate:'2014-07-05',ku:'U-12',status:'Aktif',school:'SDN 2 Serang',parentPhone:'0813-2222-3333',address:'Jl. Merdeka No. 10',password:'andi123',approved:true,joinDate:'2026-12-01',createdAt:'2026-12-01'},
-    {id:'2612003',name:'Citra Dewi',gender:'P',birthPlace:'Pandeglang',birthDate:'2016-01-22',ku:'U-10',status:'Aktif',school:'SDN 3 Pandeglang',parentPhone:'0857-3333-4444',address:'Jl. Ahmad Yani No. 22',password:'citra123',approved:true,joinDate:'2026-12-01',createdAt:'2026-12-01'},
-    {id:'2612004',name:'Dodi Prasetyo',gender:'L',birthPlace:'Labuan',birthDate:'2012-09-18',ku:'U-14',status:'Off',school:'SMPN 1 Labuan',parentPhone:'0813-4444-5555',address:'Jl. Labuan No. 5',password:'dodi123',approved:true,joinDate:'2026-12-01',createdAt:'2026-12-01'},
-    {id:'2612005',name:'Eka Saputri',gender:'P',birthPlace:'Pandeglang',birthDate:'2015-04-11',ku:'U-12',status:'Aktif',school:'SDN 1 Pandeglang',parentPhone:'0857-5555-6666',address:'Jl. Raya No. 88',password:'eka123',approved:true,joinDate:'2026-12-01',createdAt:'2026-12-01'},
-    {id:'2612006',name:'Rizky Pratama',gender:'L',birthPlace:'Pandeglang',birthDate:'2014-05-15',ku:'U-12',status:'Aktif',school:'SDN 4 Pandeglang',parentPhone:'0812-6666-7777',address:'Jl. Baru No. 12',password:'rizky123',approved:false,joinDate:'2026-12-10',createdAt:'2026-12-10'}
-  ],
-  coaches:[
-    {id:'c1',name:'Coach Andi',phone:'0812-9999',specialization:'Teknik & Taktik',status:'Aktif'},
-    {id:'c2',name:'Coach Budi',phone:'0813-8888',specialization:'Fisik & Stamina',status:'Aktif'},
-    {id:'c3',name:'Coach Candra',phone:'0814-7777',specialization:'Kiper Specialist',status:'Aktif'}
-  ],
-  schedules:[
-    {id:'s1',month:12,year:2026,pertemuan:1,sessionNo:1,date:'2026-12-03',startTime:'16:00',endTime:'17:30',location:'Lapangan A',status:'filled'},
-    {id:'s2',month:12,year:2026,pertemuan:1,sessionNo:2,date:'2026-12-10',startTime:'16:00',endTime:'17:30',location:'Lapangan A',status:'filled'},
-    {id:'s3',month:12,year:2026,pertemuan:2,sessionNo:1,date:'2026-12-17',startTime:'16:00',endTime:'17:30',location:'Lapangan A',status:'filled'},
-    {id:'s4',month:12,year:2026,pertemuan:2,sessionNo:2,date:'2026-12-24',startTime:'16:00',endTime:'17:30',location:'Lapangan A',status:'empty'}
-  ],
-  attendance:[
-    // Data dummy untuk 2612001 & 2612002 hadir di s1
-    {id:'at1',scheduleId:'s1',athleteId:'2612001',status:'hadir',note:''},
-    {id:'at2',scheduleId:'s1',athleteId:'2612002',status:'hadir',note:''},
-    {id:'at3',scheduleId:'s1',athleteId:'2612003',status:'izin',note:'Sakit'},
-    {id:'at4',scheduleId:'s1',athleteId:'2612005',status:'hadir',note:''},
-    {id:'at5',scheduleId:'s2',athleteId:'2612001',status:'hadir',note:''},
-    {id:'at6',scheduleId:'s2',athleteId:'2612002',status:'alpa',note:''},
-    {id:'at7',scheduleId:'s3',athleteId:'2612001',status:'hadir',note:''}
-  ],
-  progress:[],
-  fieldPayments:[
-    // Ini terisi otomatis dari presensi, tapi kita buat dummy agar sinkron saat pertama load
-    {id:'fp1',athleteId:'2612001',scheduleId:'s1',amount:10000,status:'belum',paidAt:null},
-    {id:'fp2',athleteId:'2612002',scheduleId:'s1',amount:10000,status:'belum',paidAt:null},
-    {id:'fp3',athleteId:'2612005',scheduleId:'s1',amount:10000,status:'belum',paidAt:null},
-    {id:'fp4',athleteId:'2612001',scheduleId:'s2',amount:10000,status:'belum',paidAt:null},
-    {id:'fp5',athleteId:'2612001',scheduleId:'s3',amount:10000,status:'belum',paidAt:null}
-  ],
-  monthlyPayments:[],
-  settings:{
-    fieldPayment:10000, monthlyPayment:150000, cutoffDate:21,
-    locations:['Lapangan A','Lapangan B'], defaultLocation:'Lapangan A',
-    clubName:'AXIS Futsal Club', clubAddress:'Pandeglang, Banten',
-    clubPhone:'0812-xxxx-1234', clubEmail:'info@axisfutsal.com',
-    clubLogo:'',
-    loginHero:'<h1 style="font-size:36px; font-weight:800; line-height:1.2; margin-bottom:14px;">Kelola Club <span style="color:#10B981;">Futsal</span><br>Lebih Rapi</h1><p style="color:#94A3B8; font-size:14px;">Presensi, progres, pembayaran, dan data atlet dalam satu aplikasi.</p>'
-  },
-  curriculum:[
-    {category:'Teknik Dasar',items:[
-      {name:'Dribbling & Ball Mastery',desc:'Kemampuan kontrol bola dengan kaki, perubahan arah cepat, shielding, sentuhan pertama'},
-      {name:'Passing & Control',desc:'Akurasi passing pendek & panjang, first touch, receiving di bawah tekanan'},
-      {name:'Shooting Dasar',desc:'Teknik shooting dalam & luar kaki, shooting on target, finishing dekat gawang'}
-    ]},
-    {category:'Teknik Menyerang',items:[
-      {name:'Shooting Akurasi',desc:'Shooting terarah ke sudut gawang, shooting under pressure, volley'},
-      {name:'Movement Off Ball',desc:'Pergerakan tanpa bola untuk menciptakan ruang, overlapping, underlapping'},
-      {name:'1v1 Attack',desc:'Dribbling melewati lawan, skill move, faking, perubahan tempo'}
-    ]},
-    {category:'Taktik',items:[
-      {name:'Posisi & Formasi',desc:'Pemahaman posisi dasar futsal (pivot, ala, fixo, keeper), rotasi posisi'},
-      {name:'Kerja Sama Tim',desc:'Kombinasi antar lini, komunikasi, transisi menyerang-bertahan'},
-      {name:'Set Piece',desc:'Kick-off, corner, free kick, dan skema bola mati'}
-    ]},
-    {category:'Fisik & Mental',items:[
-      {name:'Stamina & Agility',desc:'Ketahanan fisik, kelincahan, akselerasi, dan recovery'},
-      {name:'Mental Baja',desc:'Sportivitas, disiplin, fighting spirit, dan attitude di lapangan'}
-    ]}
-  ]
-};
+// ===== SUPABASE (isi dua nilai ini dari Project Settings -> API) =====
+var SUPABASE_URL='https://thegfekkuatqvapdngtt.supabase.co';
+var SUPABASE_ANON_KEY='sb_publishable_ndkiv8b_M6W-SvEqtHqgOg_WvSc888q';
+var sb=null, REAL_ROLE=null, SNAP={}, ITEM_BY_NAME={}, ITEM_BY_ID={};
+try{ sb=supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY); }catch(e){ console.error('Supabase init',e); }
 
-function loadDB(){
-  try{
-    var s=localStorage.getItem(DB_KEY);
-    if(s){
-      var d=JSON.parse(s);
-      if(d.athletes){ d.athletes.forEach(a=>{ if(!a.joinDate) a.joinDate=a.createdAt? a.createdAt.slice(0,10) : new Date().toISOString().slice(0,10); }); }
-      if(d.schedules){ d.schedules.forEach(s=>{ if(s.pertemuan===undefined) s.pertemuan=1; }); }
-      if(!d.settings.loginHero) d.settings.loginHero=DEFAULT_DB.settings.loginHero;
-      if(!d.settings.clubLogo) d.settings.clubLogo='';
-      if(!d.admins) d.admins=JSON.parse(JSON.stringify(DEFAULT_DB.admins));
-      return d;
-    }
-  }catch(e){ console.error('loadDB',e); }
-  return JSON.parse(JSON.stringify(DEFAULT_DB));
+function emptyDB(){
+  return {admins:{},athletes:[],coaches:[],schedules:[],attendance:[],progress:[],fieldPayments:[],monthlyPayments:[],
+    settings:{fieldPayment:10000,monthlyPayment:150000,cutoffDate:21,locations:[],defaultLocation:'',clubName:'FutsalClub App',clubAddress:'',clubPhone:'',clubEmail:'',clubLogo:'',loginHero:''},
+    curriculum:[]};
 }
-function saveDB(){ try{ localStorage.setItem(DB_KEY,JSON.stringify(DB)); }catch(e){ console.error('saveDB',e); } }
+function loadDB(){ return emptyDB(); }
 var DB=loadDB();
+
+function t5(v){ return v?String(v).slice(0,5):''; }
+
+// Pemetaan tabel <-> objek DB di memori. roles = peran yang boleh menulis (sesuai RLS).
+var SYNC=[
+ {t:'athletes',key:'athletes',roles:['superadmin'],conflict:'id',ord:['created_at','id'],
+  row:function(a){ return {id:a.id,name:a.name,gender:a.gender||null,birth_place:a.birthPlace||null,birth_date:a.birthDate||null,school:a.school||null,parent_phone:a.parentPhone||null,address:a.address||null,status:a.status||'Aktif',approved:!!a.approved,join_date:a.joinDate||new Date().toISOString().slice(0,10)}; },
+  from:function(r){ return {id:r.id,name:r.name,gender:r.gender||'L',birthPlace:r.birth_place||'',birthDate:r.birth_date||'',ku:r.ku,status:r.status,school:r.school||'',parentPhone:r.parent_phone||'',address:r.address||'',approved:r.approved,joinDate:r.join_date,createdAt:r.created_at}; }},
+ {t:'coaches',key:'coaches',roles:['superadmin'],conflict:'id',ord:['created_at','id'],
+  row:function(c){ return {id:c.id,name:c.name,phone:c.phone||null,specialization:c.specialization||null,status:c.status||'Aktif'}; },
+  from:function(r){ return {id:r.id,name:r.name,phone:r.phone||'',specialization:r.specialization||'',status:r.status}; }},
+ {t:'schedules',key:'schedules',roles:['superadmin'],conflict:'id',ord:['date','session_no','id'],
+  row:function(s){ return {id:s.id,pertemuan:s.pertemuan,session_no:s.sessionNo,date:s.date,start_time:s.startTime||'16:00',end_time:s.endTime||'17:30',location:s.location,status:s.status||'empty'}; },
+  from:function(r){ return {id:r.id,month:r.month,year:r.year,pertemuan:r.pertemuan,sessionNo:r.session_no,date:r.date,startTime:t5(r.start_time),endTime:t5(r.end_time),location:r.location,status:r.status}; }},
+ {t:'attendance',key:'attendance',roles:['superadmin','fieldadmin','athlete'],conflict:'schedule_id,athlete_id',ord:['created_at','id'],
+  row:function(a){ return {id:a.id,schedule_id:a.scheduleId,athlete_id:a.athleteId,status:a.status||null,note:a.note||null,athlete_confirmed:a.athleteConfirmed||null}; },
+  from:function(r){ return {id:r.id,scheduleId:r.schedule_id,athleteId:r.athlete_id,status:r.status||'',note:r.note||'',athleteConfirmed:r.athlete_confirmed||undefined}; }},
+ {t:'field_payments',key:'fieldPayments',roles:['superadmin','payadmin'],conflict:'athlete_id,schedule_id',ord:['id'],
+  row:function(p){ return {id:p.id,athlete_id:p.athleteId,schedule_id:p.scheduleId,amount:parseInt(p.amount)||0,status:p.status||'belum',paid_at:p.paidAt||null}; },
+  from:function(r){ return {id:r.id,athleteId:r.athlete_id,scheduleId:r.schedule_id,amount:r.amount,status:r.status,paidAt:r.paid_at}; }},
+ {t:'monthly_payments',key:'monthlyPayments',roles:['superadmin','payadmin'],conflict:'athlete_id,month,year',ord:['id'],
+  row:function(p){ return {id:p.id,athlete_id:p.athleteId,month:parseInt(p.month),year:parseInt(p.year)||2026,amount:parseInt(p.amount)||0,status:p.status||'belum',paid_at:p.paidAt||null}; },
+  from:function(r){ return {id:r.id,athleteId:r.athlete_id,month:r.month,year:r.year,amount:r.amount,status:r.status,paidAt:r.paid_at}; }},
+ {t:'progress',key:'progress',roles:['superadmin','coach'],conflict:'athlete_id,item_id,month,year',ord:['id'],
+  row:function(p){ var iid=ITEM_BY_NAME[p.item]; if(!iid) return null; return {id:p.id,athlete_id:p.athleteId,item_id:iid,month:parseInt(p.month),year:parseInt(p.year)||2026,score:p.score||'Belum Dinilai',note:p.note||''}; },
+  from:function(r){ return {id:r.id,athleteId:r.athlete_id,item:ITEM_BY_ID[r.item_id]||'',month:r.month,year:r.year,score:r.score,note:r.note||'',updatedAt:r.updated_at}; }}
+];
+
+async function fetchAll(t,orders){
+  var out=[],from=0,step=1000;
+  while(true){
+    var q=sb.from(t).select('*');
+    (orders||[]).forEach(function(o){ q=q.order(o); });
+    var r=await q.range(from,from+step-1);
+    if(r.error) throw new Error(t+': '+r.error.message);
+    out=out.concat(r.data);
+    if(r.data.length<step) break;
+    from+=step;
+  }
+  return out;
+}
+
+function settingsRow(){
+  var s=DB.settings;
+  return {id:1,field_payment:parseInt(s.fieldPayment)||0,monthly_payment:parseInt(s.monthlyPayment)||0,cutoff_date:parseInt(s.cutoffDate)||21,club_name:s.clubName||'FutsalClub App',club_address:s.clubAddress||null,club_phone:s.clubPhone||null,club_email:s.clubEmail||null,club_logo:s.clubLogo||null,login_hero:s.loginHero||null};
+}
+function takeSnapshot(){
+  SYNC.forEach(function(s){
+    var m={}; DB[s.key].map(s.row).filter(Boolean).forEach(function(r){ m[r.id]=JSON.stringify(r); });
+    SNAP[s.t]=m;
+  });
+  SNAP.settings=JSON.stringify(settingsRow());
+  SNAP.loc=JSON.stringify({n:DB.settings.locations,d:DB.settings.defaultLocation});
+  SNAP.locNames=DB.settings.locations.slice();
+}
+
+// Memuat semua data sesuai hak akses (RLS) lalu mengisi objek DB.
+async function loadAll(){
+  try{
+    var cats=await fetchAll('curriculum_categories',['sort_order','name']);
+    var items=await fetchAll('curriculum_items',['sort_order','name']);
+    ITEM_BY_NAME={}; ITEM_BY_ID={};
+    items.forEach(function(i){ ITEM_BY_NAME[i.name]=i.id; ITEM_BY_ID[i.id]=i.name; });
+    var fresh=emptyDB();
+    fresh.curriculum=cats.map(function(c){ return {category:c.name,items:items.filter(function(i){ return i.category_id===c.id; }).map(function(i){ return {name:i.name,desc:i.description||''}; })}; });
+    for(var k=0;k<SYNC.length;k++){
+      var s=SYNC[k];
+      var rows=await fetchAll(s.t,s.ord);
+      fresh[s.key]=rows.map(s.from);
+    }
+    var locs=await fetchAll('locations',['name']);
+    var st=await sb.from('settings').select('*').eq('id',1).maybeSingle();
+    if(st.error) throw new Error('settings: '+st.error.message);
+    var x=st.data||{};
+    fresh.settings={
+      fieldPayment:x.field_payment!=null?x.field_payment:10000, monthlyPayment:x.monthly_payment!=null?x.monthly_payment:150000, cutoffDate:x.cutoff_date||21,
+      locations:locs.map(function(l){ return l.name; }), defaultLocation:(locs.find(function(l){ return l.is_default; })||locs[0]||{}).name||'',
+      clubName:x.club_name||'FutsalClub App', clubAddress:x.club_address||'', clubPhone:x.club_phone||'', clubEmail:x.club_email||'', clubLogo:x.club_logo||'', loginHero:x.login_hero||''
+    };
+    if(REAL_ROLE==='superadmin'){
+      var rl=await fetchAll('user_roles',['created_at']);
+      rl.forEach(function(r){ fresh.admins[r.user_id]={name:r.name,role:r.role}; });
+    }
+    DB=fresh;
+    takeSnapshot();
+    return true;
+  }catch(e){
+    console.error('loadAll',e);
+    alert('❌ Gagal memuat data dari database:\n'+e.message);
+    return false;
+  }
+}
+
+// Sinkron perubahan (diff terhadap snapshot) ke Supabase.
+async function syncTable(s){
+  var cur={},up=[],snap=SNAP[s.t]||{};
+  DB[s.key].map(s.row).filter(Boolean).forEach(function(r){ var j=JSON.stringify(r); cur[r.id]=j; if(snap[r.id]!==j) up.push(r); });
+  var del=Object.keys(snap).filter(function(id){ return !(id in cur); });
+  for(var i=0;i<up.length;i+=200){
+    var er=await sb.from(s.t).upsert(up.slice(i,i+200),{onConflict:s.conflict});
+    if(er.error) throw new Error(s.t+': '+er.error.message);
+  }
+  for(var d=0;d<del.length;d+=100){
+    var dr=await sb.from(s.t).delete().in('id',del.slice(d,d+100));
+    if(dr.error) throw new Error(s.t+': '+dr.error.message);
+  }
+  SNAP[s.t]=cur;
+}
+async function syncSettings(){
+  var j=JSON.stringify(settingsRow());
+  if(SNAP.settings!==j){
+    var r=await sb.from('settings').upsert(settingsRow(),{onConflict:'id'});
+    if(r.error) throw new Error('settings: '+r.error.message);
+    SNAP.settings=j;
+  }
+  var lj=JSON.stringify({n:DB.settings.locations,d:DB.settings.defaultLocation});
+  if(SNAP.loc!==lj){
+    var names=DB.settings.locations.slice();
+    var removed=(SNAP.locNames||[]).filter(function(n){ return names.indexOf(n)===-1; });
+    var u0=await sb.from('locations').update({is_default:false}).eq('is_default',true);
+    if(u0.error) throw new Error('locations: '+u0.error.message);
+    if(names.length){
+      var u1=await sb.from('locations').upsert(names.map(function(n){ return {name:n,is_default:n===DB.settings.defaultLocation}; }),{onConflict:'name'});
+      if(u1.error) throw new Error('locations: '+u1.error.message);
+    }
+    if(removed.length){
+      var u2=await sb.from('locations').delete().in('name',removed);
+      if(u2.error) throw new Error('locations: '+u2.error.message);
+    }
+    SNAP.loc=lj; SNAP.locNames=names;
+  }
+}
+var _syncing=false,_syncAgain=false;
+async function syncAll(){
+  do{
+    _syncAgain=false;
+    for(var k=0;k<SYNC.length;k++){
+      if(SYNC[k].roles.indexOf(REAL_ROLE)!==-1) await syncTable(SYNC[k]);
+    }
+    if(REAL_ROLE==='superadmin') await syncSettings();
+  }while(_syncAgain);
+}
+function saveDB(){
+  if(!sb||!REAL_ROLE) return;
+  if(_syncing){ _syncAgain=true; return; }
+  _syncing=true;
+  syncAll().catch(function(e){
+    console.error('saveDB',e);
+    alert('⚠️ Gagal menyimpan ke database:\n'+e.message);
+  }).then(function(){ _syncing=false; });
+}
 
 var CURRENT_USER=null, CURRENT_ROLE='superadmin', ACTIVE_PAGE='dashboard';
 var FILTER_STATE={}, SORT_STATE={};
@@ -452,14 +524,16 @@ var PAY_TAB='lapangan', PAY_MONTH='12', PAY_SESSION_FILTER='', PAY_EDIT_MODE=fal
 var PAY_FILTER={name:''}, PAY_SORT={key:'name',dir:'asc'};
 var SET_TAB='nominal', AKUN_ATHLETE_ID='', importedData=null;
 
-function uid(p){ return p+'_'+Date.now()+'_'+Math.random().toString(36).slice(2,7); }
+function uid(p){
+  if(window.crypto&&crypto.randomUUID) return crypto.randomUUID();
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,function(c){ var r=Math.random()*16|0; return (c==='x'?r:(r&3|8)).toString(16); });
+}
 function generateAthleteId(){
   var now=new Date();
-  var yy=String(now.getFullYear()).slice(-2);
-  var mm=String(now.getMonth()+1).padStart(2,'0');
-  var prefix=yy+mm;
-  var count=DB.athletes.filter(a=>a.id.startsWith(prefix)).length+1;
-  return prefix+String(count).padStart(3,'0');
+  var prefix=String(now.getFullYear()).slice(-2)+String(now.getMonth()+1).padStart(2,'0');
+  var max=0;
+  DB.athletes.forEach(function(a){ if(a.id&&a.id.length===7&&a.id.indexOf(prefix)===0){ var n=parseInt(a.id.slice(4),10); if(n>max) max=n; } });
+  return prefix+String(max+1).padStart(3,'0');
 }
 function calcKU(bd){ if(!bd) return '-'; var age=2026-new Date(bd).getFullYear(); if(age<=10) return 'U-10'; if(age<=12) return 'U-12'; if(age<=14) return 'U-14'; return 'U-16'; }
 function fmtDate(d){ if(!d) return '-'; var dt=new Date(d),m=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Ags','Sep','Okt','Nov','Des']; return dt.getDate()+' '+m[dt.getMonth()]+' '+dt.getFullYear(); }
@@ -472,25 +546,51 @@ function getSchedule(id){ return DB.schedules.find(s=>s.id===id); }
 function escape(s){ return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function showScreen(id){ document.querySelectorAll('.auth').forEach(a=>a.style.display='none'); document.getElementById(id).style.display='grid'; }
 
-function doLogin(){
+async function bootAfterAuth(user){
+  function fail(msg){
+    alert(msg);
+    try{ sb.auth.signOut(); }catch(e){}
+    CURRENT_USER=null; REAL_ROLE=null;
+    document.getElementById('app').classList.remove('active');
+    showScreen('loginScreen');
+    return false;
+  }
+  var r=await sb.from('user_roles').select('role,name').eq('user_id',user.id).maybeSingle();
+  if(r.error) return fail('❌ Gagal memuat akun: '+r.error.message);
+  var athleteId=null;
+  if(r.data){
+    REAL_ROLE=r.data.role; CURRENT_ROLE=REAL_ROLE;
+    CURRENT_USER={id:user.id,name:r.data.name,role:REAL_ROLE,isAdmin:true};
+  } else {
+    var a=await sb.from('athletes').select('id,approved').eq('auth_user_id',user.id).maybeSingle();
+    if(a.error) return fail('❌ Gagal memuat akun: '+a.error.message);
+    if(!a.data) return fail('❌ Akun ini belum terdaftar sebagai atlet atau staf.');
+    if(!a.data.approved) return fail('⏳ Akun belum di-approve admin');
+    REAL_ROLE='athlete'; CURRENT_ROLE='athlete'; athleteId=a.data.id;
+    CURRENT_USER={id:athleteId,name:'Atlet'};
+  }
+  var ok=await loadAll();
+  if(!ok) return fail('Silakan coba login lagi.');
+  if(athleteId){ CURRENT_USER=DB.athletes.find(function(x){ return x.id===athleteId; })||CURRENT_USER; }
+  applySettingsToUI();
+  enterApp();
+  return true;
+}
+async function loadPublicSettings(){
+  if(!sb) return;
+  try{
+    var r=await sb.from('settings').select('club_name,club_logo,login_hero').eq('id',1).maybeSingle();
+    if(r.data){ DB.settings.clubName=r.data.club_name||DB.settings.clubName; DB.settings.clubLogo=r.data.club_logo||''; DB.settings.loginHero=r.data.login_hero||''; }
+  }catch(e){ console.error('loadPublicSettings',e); }
+}
+async function doLogin(){
   var u=document.getElementById('loginUsername').value.trim();
   var p=document.getElementById('loginPassword').value;
-  if(!u||!p){ alert('Isi username & password'); return; }
-  var lower=u.toLowerCase();
-  if(DB.admins[lower]){
-    if(DB.admins[lower].password!==p){ alert('❌ Password salah'); return; }
-    var a=DB.admins[lower];
-    CURRENT_USER={id:lower,name:a.name,role:a.role,isAdmin:true};
-    CURRENT_ROLE=a.role;
-    enterApp();
-    return;
-  }
-  var athlete=DB.athletes.find(a=>a.name.toLowerCase()===lower);
-  if(!athlete){ alert('❌ Username tidak ditemukan'); return; }
-  if(athlete.password!==p){ alert('❌ Password salah'); return; }
-  if(!athlete.approved){ alert('⏳ Akun belum di-approve admin'); return; }
-  CURRENT_USER=athlete; CURRENT_ROLE='athlete';
-  enterApp();
+  if(!sb){ alert('Supabase belum dikonfigurasi (isi SUPABASE_URL dan SUPABASE_ANON_KEY).'); return; }
+  if(!u||!p){ alert('Isi email & password'); return; }
+  var r=await sb.auth.signInWithPassword({email:u,password:p});
+  if(r.error){ alert('❌ '+(r.error.message==='Invalid login credentials'?'Email atau password salah':r.error.message)); return; }
+  await bootAfterAuth(r.data.user);
 }
 
 function enterApp(){
@@ -523,8 +623,9 @@ function applySettingsToUI(){
   }
 }
 
-function doRegister(){
+async function doRegister(){
   var name=document.getElementById('regName').value.trim();
+  var email=document.getElementById('regEmail').value.trim();
   var gender=document.getElementById('regGender').value;
   var bp=document.getElementById('regBirthPlace').value.trim();
   var bd=document.getElementById('regBirthDate').value;
@@ -532,27 +633,32 @@ function doRegister(){
   var phone=document.getElementById('regParentPhone').value.trim();
   var addr=document.getElementById('regAddress').value.trim();
   var p1=document.getElementById('regPassword').value, p2=document.getElementById('regPassword2').value;
-  if(!name||!bd||!phone||!p1){ alert('Isi field bertanda *'); return; }
+  if(!sb){ alert('Supabase belum dikonfigurasi'); return; }
+  if(!name||!email||!bd||!phone||!p1){ alert('Isi field bertanda *'); return; }
   if(p1!==p2){ alert('Password tidak sama'); return; }
   if(p1.length<6){ alert('Password minimal 6 karakter'); return; }
-  if(DB.athletes.some(a=>a.name.toLowerCase()===name.toLowerCase())){ alert('Nama sudah terdaftar.'); return; }
-  var ku=calcKU(bd);
-  var newId=generateAthleteId();
-  var today=new Date().toISOString().slice(0,10);
-  DB.athletes.push({id:newId,name:name,gender:gender,birthPlace:bp,birthDate:bd,ku:ku,status:'Aktif',school:school,parentPhone:phone,address:addr,password:p1,approved:false,joinDate:today,createdAt:new Date().toISOString()});
-  saveDB();
-  alert('✅ Pendaftaran terkirim!\n\nID Atlet: '+newId+'\nNama: '+name+'\nKU: '+ku+'\n\nTunggu approval admin.');
+  var r=await sb.auth.signUp({email:email,password:p1,options:{data:{register_as:'athlete',name:name,gender:gender,birth_place:bp,birth_date:bd,school:school,parent_phone:phone,address:addr}}});
+  if(r.error){
+    var m=r.error.message||'';
+    alert('❌ '+(/database error/i.test(m)?'Pendaftaran gagal. Nama lengkap mungkin sudah terdaftar (tambahkan inisial) atau data tidak valid.':m));
+    return;
+  }
+  if(r.data&&r.data.session){ try{ await sb.auth.signOut(); }catch(e){} }
+  alert('✅ Pendaftaran terkirim!\n\nNama: '+name+'\nKU: '+calcKU(bd)+'\n\nJika diminta, konfirmasi email Anda dulu. Setelah itu tunggu approval admin, lalu login dengan email & password.');
   showScreen('loginScreen');
 }
 
-function logout(){
+async function logout(){
   if(!confirm('Logout sekarang?')) return;
-  try{ localStorage.removeItem(SESSION_KEY); }catch(e){}
-  CURRENT_USER=null; CURRENT_ROLE='superadmin';
+  try{ await sb.auth.signOut(); }catch(e){}
+  CURRENT_USER=null; CURRENT_ROLE='superadmin'; REAL_ROLE=null; SNAP={};
+  DB=emptyDB();
   document.getElementById('app').classList.remove('active');
   document.getElementById('loginScreen').style.display='grid';
   document.getElementById('loginUsername').value='';
   document.getElementById('loginPassword').value='';
+  await loadPublicSettings();
+  applySettingsToUI();
 }
 
 function switchRole(r){
@@ -760,7 +866,7 @@ function openAtletForm(id){
   body+='<div class="field"><label>Status</label><select id="f_atl_status"><option'+(a.status==='Aktif'?' selected':'')+'>Aktif</option><option'+(a.status==='Off'?' selected':'')+'>Off</option></select></div>';
   body+='</div>';
   body+='<div class="field"><label>Alamat</label><textarea id="f_atl_addr" rows="2">'+escape(a.address||'')+'</textarea></div>';
-  body+='<div class="field"><label>Password (untuk login)</label><input id="f_atl_pw" value="'+escape(a.password||'')+'" placeholder="Kosongkan=default123"></div>';
+  body+='<div class="notice" style="margin-top:8px">ℹ️ Atlet yang diinput manual / import tidak punya akun login. Atlet membuat akun sendiri lewat halaman Daftar.</div>';
   var foot='<button class="btn btn-outline btn-sm" onclick="closeModal(\'modal-form\')">Batal</button><button class="btn btn-primary btn-sm" onclick="saveAtletForm('+(id?'\''+id+'\'':'null')+')">💾 Simpan</button>';
   showFormModal(title,body,foot,true);
 }
@@ -769,7 +875,7 @@ function saveAtletForm(id){
   var bd=document.getElementById('f_atl_bd').value;
   var phone=document.getElementById('f_atl_phone').value.trim();
   if(!name||!bd||!phone){ alert('Isi Nama, Tgl Lahir, HP Ortu'); return; }
-  var data={name:name,gender:document.getElementById('f_atl_gender').value,birthPlace:document.getElementById('f_atl_bp').value.trim(),birthDate:bd,ku:calcKU(bd),joinDate:document.getElementById('f_atl_join').value,school:document.getElementById('f_atl_school').value.trim(),parentPhone:phone,address:document.getElementById('f_atl_addr').value.trim(),status:document.getElementById('f_atl_status').value,password:document.getElementById('f_atl_pw').value||'default123'};
+  var data={name:name,gender:document.getElementById('f_atl_gender').value,birthPlace:document.getElementById('f_atl_bp').value.trim(),birthDate:bd,ku:calcKU(bd),joinDate:document.getElementById('f_atl_join').value,school:document.getElementById('f_atl_school').value.trim(),parentPhone:phone,address:document.getElementById('f_atl_addr').value.trim(),status:document.getElementById('f_atl_status').value};
   if(id){ Object.assign(getAthlete(id),data); }
   else {
     if(DB.athletes.some(x=>x.name.toLowerCase()===name.toLowerCase())){ alert('Nama sudah ada'); return; }
@@ -1569,7 +1675,7 @@ function renderSetUser(){
   var html='<div class="card"><div class="card-head"><div class="card-title">👤 Akun Admin & Pelatih</div></div><div class="table-scroll"><table><thead><tr><th>Username</th><th>Nama</th><th>Role</th><th>Password</th><th class="nosort">Aksi</th></tr></thead><tbody>';
   Object.keys(DB.admins).forEach(key=>{
     var a=DB.admins[key];
-    html+='<tr><td><b>'+escape(key)+'</b></td><td>'+escape(a.name)+'</td><td><span class="pill pill-blue">'+ROLE_LABELS[a.role]+'</span></td><td>••••••••</td><td><button class="btn btn-outline btn-xs" onclick="resetAdminPassword(\''+key+'\')">🔑 Reset</button></td></tr>';
+    html+='<tr><td><b>'+escape(String(key).slice(0,8))+'…</b></td><td>'+escape(a.name)+'</td><td><span class="pill pill-blue">'+ROLE_LABELS[a.role]+'</span></td><td>••••••••</td><td><button class="btn btn-outline btn-xs" onclick="resetAdminPassword(\''+key+'\')">🔑 Reset</button></td></tr>';
   });
   html+='</tbody></table></div></div>';
   html+='<div class="card"><div class="card-head"><div class="card-title">🎓 Akun Atlet</div></div><div class="table-scroll"><table><thead><tr><th>Nama (Username)</th><th>KU</th><th>Status</th><th>Approval</th><th class="nosort">Aksi</th></tr></thead><tbody>';
@@ -1579,15 +1685,15 @@ function renderSetUser(){
   html+='</tbody></table></div></div>';
   return html;
 }
-function resetAdminPassword(key){ var np=prompt('Password baru untuk '+key+':','baru123'); if(!np||np.length<6){ alert('Min 6 karakter'); return; } DB.admins[key].password=np; saveDB(); alert('✅ Password '+key+' → '+np); }
-function resetAthletePassword(id){ var a=getAthlete(id); if(!a) return; var np=prompt('Password baru untuk '+a.name+':','baru123'); if(!np||np.length<6){ alert('Min 6 karakter'); return; } a.password=np; saveDB(); alert('✅ Password '+a.name+' → '+np); }
+function resetAdminPassword(key){ alert('Reset password staf dilakukan di Supabase: Authentication -> Users -> pilih user -> Send password recovery / ubah password.'); }
+function resetAthletePassword(id){ alert('Reset password atlet dilakukan di Supabase: Authentication -> Users (cari email atlet), atau atlet memakai fitur lupa password.'); }
 function approveFromSetting(id){ var a=getAthlete(id); if(!a) return; a.approved=true; saveDB(); renderSetting(); }
 function revokeAthlete(id){ var a=getAthlete(id); if(!a) return; if(!confirm('Nonaktifkan akun '+a.name+'?')) return; a.approved=false; saveDB(); renderSetting(); }
 
 function renderSetLog(){
   return '<div class="card"><div class="card-head"><div class="card-title">📜 Ringkasan Data</div><button class="btn btn-danger btn-sm" onclick="resetAllData()">🔄 Reset Semua Data</button></div><div class="card-body"><div class="log-list"><div class="log-item"><div class="log-dot"></div><div><div><b>Atlet</b>: '+DB.athletes.length+' ('+DB.athletes.filter(a=>a.approved).length+' approved, '+DB.athletes.filter(a=>!a.approved).length+' pending)</div></div></div><div class="log-item"><div class="log-dot"></div><div><div><b>Pelatih</b>: '+DB.coaches.length+'</div></div></div><div class="log-item"><div class="log-dot"></div><div><div><b>Sesi Latihan</b>: '+DB.schedules.length+'</div></div></div><div class="log-item"><div class="log-dot"></div><div><div><b>Presensi</b>: '+DB.attendance.length+'</div></div></div><div class="log-item"><div class="log-dot"></div><div><div><b>Pembayaran Lapangan</b>: '+DB.fieldPayments.length+'</div></div></div><div class="log-item"><div class="log-dot"></div><div><div><b>Pembayaran Bulanan</b>: '+DB.monthlyPayments.length+'</div></div></div><div class="log-item"><div class="log-dot"></div><div><div><b>Progres</b>: '+DB.progress.length+' penilaian</div></div></div></div></div></div>';
 }
-function resetAllData(){ if(!confirm('Reset SEMUA data ke demo? Data akan hilang.')) return; localStorage.removeItem(DB_KEY); DB=JSON.parse(JSON.stringify(DEFAULT_DB)); saveDB(); alert('✅ Reset berhasil'); showPage('dashboard'); }
+function resetAllData(){ alert('Reset data demo tidak tersedia pada mode database. Hapus data lewat Supabase bila perlu.'); }
 
 // ===== EXCEL =====
 function exportExcel(type){
@@ -1688,7 +1794,7 @@ function confirmImport(){
     count++;
   });
   saveDB();
-  alert('✅ Berhasil import '+count+' atlet.\nPassword default: default123');
+  alert('✅ Berhasil import '+count+' atlet.\nCatatan: atlet hasil import tidak punya akun login.');
   closeModal('modal-import');
   document.getElementById('fileExcel').value='';
   document.getElementById('importPreview').style.display='none';
@@ -1724,33 +1830,16 @@ function printPage(){
 }
 
 // ===== INIT =====
-document.addEventListener('DOMContentLoaded',()=>{
+document.addEventListener('DOMContentLoaded',async function(){
+  if(!sb||SUPABASE_URL.indexOf('ISI-')!==-1){
+    alert('⚠️ Isi SUPABASE_URL dan SUPABASE_ANON_KEY di bagian atas blok script pada file ini.');
+  }
+  await loadPublicSettings();
   applySettingsToUI();
-  var s=null;
-  try{ s=JSON.parse(localStorage.getItem(SESSION_KEY)||'null'); }catch(e){}
-  if(s&&s.role){
-    if(s.role==='athlete'){
-      var ath=DB.athletes.find(a=>a.id===s.userId);
-      if(ath&&ath.approved){ CURRENT_USER=ath; CURRENT_ROLE=s.role; }
-    } else {
-      var admin=DB.admins[s.userId];
-      if(admin){ CURRENT_USER={id:s.userId,name:admin.name,role:admin.role,isAdmin:true}; CURRENT_ROLE=s.role; }
-    }
-  }
-  if(CURRENT_USER){
-    document.getElementById('loginScreen').style.display='none';
-    document.getElementById('registerScreen').style.display='none';
-    document.getElementById('app').classList.add('active');
-    document.getElementById('roleSelector').style.display=CURRENT_ROLE==='superadmin'?'':'none';
-    document.getElementById('roleSelector').value=CURRENT_ROLE;
-    applyRoleAccess(CURRENT_ROLE);
-    updateUserUI();
-    var page=s.page||ROLE_ACCESS[CURRENT_ROLE][0];
-    if(ROLE_ACCESS[CURRENT_ROLE].indexOf(page)===-1) page=ROLE_ACCESS[CURRENT_ROLE][0];
-    showPage(page);
-  } else {
-    document.getElementById('loginScreen').style.display='grid';
-  }
+  var session=null;
+  try{ var g=await sb.auth.getSession(); session=g.data&&g.data.session; }catch(e){ console.error(e); }
+  if(session){ await bootAfterAuth(session.user); }
+  else { document.getElementById('loginScreen').style.display='grid'; }
 });
 </script>
 </body>
