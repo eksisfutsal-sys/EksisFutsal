@@ -348,6 +348,43 @@ var ROLE_LABELS={superadmin:'Super Admin',coach:'Pelatih',fieldadmin:'Admin Lapa
 var PAGE_LABELS={dashboard:'Dashboard',database:'Database',presensi:'Presensi',progres:'Progres Latihan',pembayaran:'Pembayaran',akunsiswa:'Akun Siswa',setting:'Setting'};
 var PAGE_ICONS={dashboard:'🏠',database:'👥',presensi:'✅',progres:'📈',pembayaran:'💰',akunsiswa:'🎓',setting:'⚙️'};
 
+// ===== DIALOG DALAM HALAMAN (pengganti alert/confirm/prompt; aman di iframe Google Sites) =====
+(function(){
+  var queue=[],busy=false,styled=false;
+  function injectStyle(){
+    if(styled) return; styled=true;
+    var s=document.createElement('style');
+    s.textContent='.uidlg-bg{position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:100000;display:flex;align-items:center;justify-content:center;padding:18px}.uidlg{background:#fff;color:#0F172A;border-radius:14px;max-width:420px;width:100%;padding:20px;box-shadow:0 20px 40px rgba(15,23,42,.3);font-family:inherit}.uidlg-msg{white-space:pre-wrap;font-size:14px;line-height:1.5;word-break:break-word}.uidlg input{width:100%;margin-top:12px;padding:10px 12px;border:1px solid #CBD5E1;border-radius:8px;font-size:14px;box-sizing:border-box}.uidlg-btns{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}.uidlg-btns button{padding:9px 18px;border-radius:8px;border:1px solid #CBD5E1;background:#fff;color:#0F172A;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit}.uidlg-btns button.ok{background:#059669;border-color:#059669;color:#fff}';
+    document.head.appendChild(s);
+  }
+  function show(it){
+    injectStyle();
+    var bg=document.createElement('div'); bg.className='uidlg-bg';
+    var box=document.createElement('div'); box.className='uidlg'; box.setAttribute('role','dialog');
+    var msg=document.createElement('div'); msg.className='uidlg-msg'; msg.textContent=it.msg; box.appendChild(msg);
+    var inp=null;
+    if(it.type==='prompt'){ inp=document.createElement('input'); inp.type='text'; inp.value=it.def||''; box.appendChild(inp); }
+    var btns=document.createElement('div'); btns.className='uidlg-btns';
+    function done(v){ document.removeEventListener('keydown',onKey,true); bg.remove(); busy=false; it.res(v); next(); }
+    function cancelVal(){ return it.type==='confirm'?false:(it.type==='prompt'?null:undefined); }
+    function okAct(){ done(it.type==='prompt'?inp.value:(it.type==='confirm'?true:undefined)); }
+    function onKey(e){
+      if(e.key==='Escape'){ e.preventDefault(); e.stopPropagation(); done(cancelVal()); }
+      else if(e.key==='Enter'){ e.preventDefault(); e.stopPropagation(); okAct(); }
+    }
+    if(it.type!=='alert'){ var c=document.createElement('button'); c.textContent='Batal'; c.onclick=function(){ done(cancelVal()); }; btns.appendChild(c); }
+    var ok=document.createElement('button'); ok.className='ok'; ok.textContent='OK'; ok.onclick=okAct; btns.appendChild(ok);
+    box.appendChild(btns); bg.appendChild(box); document.body.appendChild(bg);
+    document.addEventListener('keydown',onKey,true);
+    (inp||ok).focus(); if(inp) inp.select();
+  }
+  function next(){ if(busy||!queue.length) return; busy=true; show(queue.shift()); }
+  function dlg(type,msg,def){ return new Promise(function(res){ queue.push({type:type,msg:String(msg==null?'':msg),def:def,res:res}); next(); }); }
+  window.alert=function(m){ dlg('alert',m); };
+  window.askConfirm=function(m){ return dlg('confirm',m); };
+  window.askPrompt=function(m,d){ return dlg('prompt',m,d); };
+})();
+
 // ===== SUPABASE (isi dua nilai ini dari Project Settings -> API) =====
 var SUPABASE_URL='https://thegfekkuatqvapdngtt.supabase.co';
 var SUPABASE_ANON_KEY='sb_publishable_ndkiv8b_M6W-SvEqtHqgOg_WvSc888q';
@@ -804,8 +841,8 @@ function renderDashboard(){
   html+='</div></div></div></div>';
   el.innerHTML=html;
 }
-function approveAthlete(id){ var a=getAthlete(id); if(!a) return; if(!confirm('Setujui '+a.name+'?')) return; a.approved=true; saveDB(); renderPage('dashboard'); }
-function rejectAthlete(id){ var a=getAthlete(id); if(!a) return; if(!confirm('Tolak & hapus '+a.name+'?')) return; DB.athletes=DB.athletes.filter(x=>x.id!==id); saveDB(); renderPage('dashboard'); }
+async function approveAthlete(id){ var a=getAthlete(id); if(!a) return; if(!await askConfirm('Setujui '+a.name+'?')) return; a.approved=true; saveDB(); renderPage('dashboard'); }
+async function rejectAthlete(id){ var a=getAthlete(id); if(!a) return; if(!await askConfirm('Tolak & hapus '+a.name+'?')) return; DB.athletes=DB.athletes.filter(x=>x.id!==id); saveDB(); renderPage('dashboard'); }
 
 // ===== DATABASE =====
 function setDbTab(t){ DB_TAB=t; renderDatabase(); }
@@ -883,7 +920,7 @@ function saveAtletForm(id){
   }
   saveDB(); closeModal('modal-form'); renderDatabase();
 }
-function deleteAtlet(id){ var a=getAthlete(id); if(!a) return; if(!confirm('Hapus atlet "'+a.name+'"?\n\nSemua data terkait akan dihapus.')) return; DB.athletes=DB.athletes.filter(x=>x.id!==id); DB.attendance=DB.attendance.filter(x=>x.athleteId!==id); DB.fieldPayments=DB.fieldPayments.filter(x=>x.athleteId!==id); DB.monthlyPayments=DB.monthlyPayments.filter(x=>x.athleteId!==id); DB.progress=DB.progress.filter(x=>x.athleteId!==id); saveDB(); renderDatabase(); }
+async function deleteAtlet(id){ var a=getAthlete(id); if(!a) return; if(!await askConfirm('Hapus atlet "'+a.name+'"?\n\nSemua data terkait akan dihapus.')) return; DB.athletes=DB.athletes.filter(x=>x.id!==id); DB.attendance=DB.attendance.filter(x=>x.athleteId!==id); DB.fieldPayments=DB.fieldPayments.filter(x=>x.athleteId!==id); DB.monthlyPayments=DB.monthlyPayments.filter(x=>x.athleteId!==id); DB.progress=DB.progress.filter(x=>x.athleteId!==id); saveDB(); renderDatabase(); }
 
 function renderDbPelatih(){
   var html='<div class="toolbar no-print">';
@@ -926,7 +963,7 @@ function savePelatihForm(id){
   else { data.id=uid('c'); DB.coaches.push(data); }
   saveDB(); closeModal('modal-form'); renderDatabase();
 }
-function deletePelatih(id){ var c=getCoach(id); if(!c) return; if(!confirm('Hapus '+c.name+'?')) return; DB.coaches=DB.coaches.filter(x=>x.id!==id); saveDB(); renderDatabase(); }
+async function deletePelatih(id){ var c=getCoach(id); if(!c) return; if(!await askConfirm('Hapus '+c.name+'?')) return; DB.coaches=DB.coaches.filter(x=>x.id!==id); saveDB(); renderDatabase(); }
 
 function setJadwalFilter(f,v){ if(f==='month') JADWAL_MONTH=v; if(f==='year') JADWAL_YEAR=v; renderDatabase(); }
 function renderDbJadwal(){
@@ -984,9 +1021,9 @@ function saveJadwalForm(id){
   else { data.id=uid('s'); DB.schedules.push(data); }
   saveDB(); closeModal('modal-form'); renderDatabase();
 }
-function deleteJadwal(id){
+async function deleteJadwal(id){
   var s=getSchedule(id); if(!s) return;
-  if(!confirm('Hapus Pertemuan '+s.pertemuan+' Sesi '+s.sessionNo+' ('+fmtDate(s.date)+')?')) return;
+  if(!await askConfirm('Hapus Pertemuan '+s.pertemuan+' Sesi '+s.sessionNo+' ('+fmtDate(s.date)+')?')) return;
   DB.schedules=DB.schedules.filter(x=>x.id!==id);
   DB.attendance=DB.attendance.filter(x=>x.scheduleId!==id);
   DB.fieldPayments=DB.fieldPayments.filter(x=>x.scheduleId!==id);
@@ -1132,8 +1169,8 @@ function setAttendance(athId,status){
   saveDB(); renderPresensi();
 }
 function setAttendanceNote(athId,note){ var rec=DB.attendance.find(x=>x.scheduleId===PRES_SESSION_ID&&x.athleteId===athId); if(rec){ rec.note=note; saveDB(); } }
-function markAllHadir(){
-  if(!confirm('Tandai semua atlet HADIR?')) return;
+async function markAllHadir(){
+  if(!await askConfirm('Tandai semua atlet HADIR?')) return;
   DB.athletes.filter(a=>a.approved&&a.status==='Aktif').forEach(a=>{
     var rec=DB.attendance.find(x=>x.scheduleId===PRES_SESSION_ID&&x.athleteId===a.id);
     if(rec) rec.status='hadir'; else DB.attendance.push({id:uid('at'),scheduleId:PRES_SESSION_ID,athleteId:a.id,status:'hadir',note:''});
@@ -1141,8 +1178,8 @@ function markAllHadir(){
   });
   saveDB(); renderPresensi();
 }
-function resetPilihanPresensi(){
-  if(!confirm('Reset semua pilihan kehadiran untuk sesi ini?\n(Presensi & Tagihan yang sudah ada akan dihapus)')) return;
+async function resetPilihanPresensi(){
+  if(!await askConfirm('Reset semua pilihan kehadiran untuk sesi ini?\n(Presensi & Tagihan yang sudah ada akan dihapus)')) return;
   DB.attendance=DB.attendance.filter(a=>a.scheduleId!==PRES_SESSION_ID);
   DB.fieldPayments=DB.fieldPayments.filter(p=>p.scheduleId!==PRES_SESSION_ID);
   saveDB(); renderPresensi();
@@ -1634,9 +1671,9 @@ function renderSetLokasi(){
   html+='</div></div>';
   return html;
 }
-function addLocation(){ var name=prompt('Nama lokasi baru:','Lapangan C'); if(!name) return; DB.settings.locations.push(name); saveDB(); renderSetting(); }
+async function addLocation(){ var name=await askPrompt('Nama lokasi baru:','Lapangan C'); if(!name) return; DB.settings.locations.push(name); saveDB(); renderSetting(); }
 function setDefaultLocation(l){ DB.settings.defaultLocation=l; saveDB(); renderSetting(); }
-function deleteLocation(idx){ if(!confirm('Hapus lokasi "'+DB.settings.locations[idx]+'"?')) return; DB.settings.locations.splice(idx,1); saveDB(); renderSetting(); }
+async function deleteLocation(idx){ if(!await askConfirm('Hapus lokasi "'+DB.settings.locations[idx]+'"?')) return; DB.settings.locations.splice(idx,1); saveDB(); renderSetting(); }
 
 function renderSetKurikulum(){
   var html='<div class="card"><div class="card-head"><div class="card-title">📚 Kurikulum Futsal Academy</div></div><div class="card-body">';
@@ -1687,7 +1724,7 @@ function renderSetUser(){
 function resetAdminPassword(key){ alert('Reset password staf dilakukan di Supabase: Authentication -> Users -> pilih user -> Send password recovery / ubah password.'); }
 function resetAthletePassword(id){ alert('Reset password atlet dilakukan di Supabase: Authentication -> Users (cari email atlet), atau atlet memakai fitur lupa password.'); }
 function approveFromSetting(id){ var a=getAthlete(id); if(!a) return; a.approved=true; saveDB(); renderSetting(); }
-function revokeAthlete(id){ var a=getAthlete(id); if(!a) return; if(!confirm('Nonaktifkan akun '+a.name+'?')) return; a.approved=false; saveDB(); renderSetting(); }
+async function revokeAthlete(id){ var a=getAthlete(id); if(!a) return; if(!await askConfirm('Nonaktifkan akun '+a.name+'?')) return; a.approved=false; saveDB(); renderSetting(); }
 
 function renderSetLog(){
   return '<div class="card"><div class="card-head"><div class="card-title">📜 Ringkasan Data</div><button class="btn btn-danger btn-sm" onclick="resetAllData()">🔄 Reset Semua Data</button></div><div class="card-body"><div class="log-list"><div class="log-item"><div class="log-dot"></div><div><div><b>Atlet</b>: '+DB.athletes.length+' ('+DB.athletes.filter(a=>a.approved).length+' approved, '+DB.athletes.filter(a=>!a.approved).length+' pending)</div></div></div><div class="log-item"><div class="log-dot"></div><div><div><b>Pelatih</b>: '+DB.coaches.length+'</div></div></div><div class="log-item"><div class="log-dot"></div><div><div><b>Sesi Latihan</b>: '+DB.schedules.length+'</div></div></div><div class="log-item"><div class="log-dot"></div><div><div><b>Presensi</b>: '+DB.attendance.length+'</div></div></div><div class="log-item"><div class="log-dot"></div><div><div><b>Pembayaran Lapangan</b>: '+DB.fieldPayments.length+'</div></div></div><div class="log-item"><div class="log-dot"></div><div><div><b>Pembayaran Bulanan</b>: '+DB.monthlyPayments.length+'</div></div></div><div class="log-item"><div class="log-dot"></div><div><div><b>Progres</b>: '+DB.progress.length+' penilaian</div></div></div></div></div></div>';
