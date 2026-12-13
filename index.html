@@ -28,7 +28,7 @@ input,select,textarea{font-family:inherit;font-size:13.5px}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:9px 16px;border-radius:9px;font-weight:600;font-size:13px;transition:.15s;white-space:nowrap}
 .btn-primary{background:var(--pri);color:#fff}.btn-primary:hover{background:var(--pri-d)}
 .btn-outline{background:#fff;border:1.5px solid var(--bdr);color:var(--txt)}.btn-outline:hover{background:#F8FAFC}
-.btn-danger{background:var(--dgr);color:#fff}.btn-danger:hover{background:#DC2626}.btn-warning{background:var(--wrn);color:#fff}.btn-info{background:var(--inf);color:#fff}
+.btn-danger{background:var(--dgr);color:#fff}.btn-danger:hover{background:#DC2626}.btn-warning{background:var(--wrn);color:#fff}.btn-info{background:var(--inf);color:#fff}.btn-wa{background:#25D366;color:#fff}.btn-wa:hover{background:#128C7E}
 .btn-sm{padding:5px 10px;font-size:11.5px;border-radius:7px}.btn-xs{padding:4px 8px;font-size:11px;border-radius:6px}.btn-full{width:100%}
 .auth-link{text-align:center;margin-top:14px;color:var(--mut);font-size:12.5px}.auth-link a{color:var(--pri);font-weight:600;cursor:pointer}
 .notice{background:#FEF3C7;border:1px solid #FDE68A;color:#92400E;padding:9px 12px;border-radius:9px;font-size:11.5px;margin-top:12px}
@@ -112,90 +112,24 @@ td{padding:9px 11px;border-bottom:1px solid #F1F5F9;vertical-align:middle}tr:las
 @media print{
   @page{size:A4 portrait;margin:15mm 12mm}
   body{background:#fff;font-size:10pt}
-  
-  /* Sembunyikan elemen navigasi & UI */
   .sidebar,.topbar,.sheet-bar,.tabs,.toolbar,.action-cell,.no-print,.modal-bg,.btn,.sidebar-overlay,.mobile-menu-btn,.loading-overlay{display:none!important}
-  
-  /* Paksa tampilan halaman aktif */
-  .app.active,.main,.page.active{display:block!important}
-  .content{padding:0!important}
-  .page{display:none!important}
-  
-  /* --- PERBAIKAN KOP SURAT (HEADER) --- */
-  .print-header{
-    display:block!important;
-    border-bottom:2px solid #333;
-    padding-bottom:10px;
-    margin-bottom:20px; /* Jarak yang cukup antara kop dan isi */
-  }
-  .print-header-inner{
-    display:flex;
-    align-items:center;
-    gap:14px;
-  }
+  .app.active,.main,.page.active{display:block!important}.content{padding:0!important}.page{display:none!important}
+  .print-header{display:block!important;border-bottom:2px solid #333;padding-bottom:10px;margin-bottom:20px}
+  .print-header-inner{display:flex;align-items:center;gap:14px}
   .print-logo{width:55px;height:55px;object-fit:contain}
   .print-club{font-weight:800;font-size:14pt;line-height:1.2}
   .print-addr{font-size:9pt;color:#555;margin-top:2px}
-  
-  /* Judul di tengah */
-  .print-title{
-    font-weight:700;
-    font-size:12pt;
-    margin-top:15px;
-    text-align:center;
-    text-transform:uppercase;
-    border-bottom:1px solid #ccc;
-    padding-bottom:6px;
-  }
-  .print-meta{
-    text-align:center;
-    margin-bottom:15px;
-    font-size:9pt;
-    color:#555;
-  }
-
-  /* --- ISI KONTEN & TABEL --- */
-  .card,.stat,.info-card{
-    box-shadow:none!important;
-    border:1px solid #999!important;
-    page-break-inside:avoid;
-    margin-bottom:12px;
-  }
-  .stats,tr{page-break-inside:avoid}
-  table{font-size:9pt;width:100%;border-collapse:collapse}
-  th{
-    background:#e5e7eb!important;
-    -webkit-print-color-adjust:exact;
-    print-color-adjust:exact;
-    border:1px solid #999!important;
-    padding:6px!important;
-  }
+  .print-title{font-weight:700;font-size:12pt;margin-top:15px;text-align:center;text-transform:uppercase;border-bottom:1px solid #ccc;padding-bottom:6px}
+  .print-meta{text-align:center;margin-bottom:15px;font-size:9pt;color:#555}
+  .card,.stat,.info-card{box-shadow:none!important;border:1px solid #999!important;page-break-inside:avoid;margin-bottom:12px}
+  .stats,tr{page-break-inside:avoid}table{font-size:9pt;width:100%;border-collapse:collapse}
+  th{background:#e5e7eb!important;-webkit-print-color-adjust:exact;print-color-adjust:exact;border:1px solid #999!important;padding:6px!important}
   td{border:1px solid #ccc!important;padding:6px!important}
-
-  /* --- FOOTER --- */
-  .print-footer{
-    display:flex!important;
-    position:fixed;
-    bottom:5mm;
-    left:12mm;
-    right:12mm;
-    justify-content:space-between;
-    font-size:8pt;
-    color:#666;
-    border-top:1px solid #ccc;
-    padding-top:5px;
-  }
-
-  /* Elemen khusus print */
+  .print-footer{display:flex!important;position:fixed;bottom:5mm;left:12mm;right:12mm;justify-content:space-between;font-size:8pt;color:#666;border-top:1px solid #ccc;padding-top:5px}
   .print-only{display:table-cell!important}
-  .student-hero{background:#f0f0f0!important;color:#000!important;border:1px solid #ccc}
-  .student-hero::before{display:none}
-  .student-hero-info h2{color:#000}
-  .student-hero-info .meta{color:#333}
+  .student-hero{background:#f0f0f0!important;color:#000!important;border:1px solid #ccc}.student-hero::before{display:none}.student-hero-info h2{color:#000}.student-hero-info .meta{color:#333}
   .badge,.pill{border:1px solid #999!important;background:#fff!important;color:#000!important;-webkit-print-color-adjust:exact}
 }
-
-/* === PERBAIKAN MEDIA QUERY MOBILE === */
 @media(max-width:900px){
   .auth,.app.active,.setting-row,.two-col,.form-grid{grid-template-columns:1fr}
   .auth-brand{display:none}
@@ -248,7 +182,6 @@ td{padding:9px 11px;border-bottom:1px solid #F1F5F9;vertical-align:middle}tr:las
     <div class="field"><label>Email</label><input type="email" id="loginUsername" placeholder="nama@email.com" autocomplete="username"></div>
     <div class="field"><label>Password</label><input type="password" id="loginPassword" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()"></div>
     <button class="btn btn-primary btn-full" onclick="doLogin()">Masuk →</button>
-    <!-- TAMBAHAN: Notifikasi pending approval -->
     <div style="text-align:center; margin-top:12px; font-size:11.5px; color:#64748B; background:#F8FAFC; padding:8px; border-radius:6px; border:1px dashed #CBD5E1;">
       Baru daftar? Akun Anda harus <b>disetujui Admin</b> terlebih dahulu sebelum bisa masuk.
     </div>
@@ -268,7 +201,7 @@ td{padding:9px 11px;border-bottom:1px solid #F1F5F9;vertical-align:middle}tr:las
       <div class="field"><label>Nama Lengkap *</label><input id="regName" placeholder="Sesuai akta"></div>
       <div class="field"><label>Jenis Kelamin *</label><select id="regGender"><option value="L">Laki-laki</option><option value="P">Perempuan</option></select></div>
       <div class="field"><label>Tempat Lahir *</label><input id="regBirthPlace" placeholder="Kota"></div>
-      <div class="field"><label>Tanggal Lahir *</label><input type="date" id="regBirthDate"></div>
+      <div class="field"><label>Tanggal Lahir *</label><input id="regBirthDate" type="date"></div>
       <div class="field"><label>Asal Sekolah</label><input id="regSchool" placeholder="SDN/SMPN..."></div>
       <div class="field"><label>HP Orang Tua *</label><input id="regParentPhone" placeholder="08xx"></div>
     </div>
@@ -384,7 +317,7 @@ function closeSidebar(){ $('sidebar').classList.remove('open'); $('sidebarOverla
 const SUPABASE_URL='https://thegfekkuatqvapdngtt.supabase.co', SUPABASE_ANON_KEY='sb_publishable_ndkiv8b_M6W-SvEqtHqgOg_WvSc888q';
 let sb=null, REAL_ROLE=null, SNAP={}, ITEM_BY_NAME={}, ITEM_BY_ID={};
 try{ sb=supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY); }catch(e){ console.error('Supabase init',e); }
-const emptyDB=()=>({admins:{},athletes:[],coaches:[],schedules:[],events:[],attendance:[],progress:[],fieldPayments:[],monthlyPayments:[],settings:{fieldPayment:10000,monthlyPayment:150000,cutoffDate:21,locations:[],defaultLocation:'',clubName:'FutsalClub App',clubAddress:'',clubPhone:'',clubEmail:'',clubLogo:'',loginHero:''},curriculum:[]});
+const emptyDB=()=>({admins:{},athletes:[],coaches:[],schedules:[],events:[],attendance:[],progress:[],fieldPayments:[],monthlyPayments:[],settings:{fieldPayment:10000,monthlyPayment:150000,cutoffDate:21,locations:[],defaultLocation:'',clubName:'FutsalClub App',clubAddress:'',clubPhone:'',clubEmail:'',clubLogo:'',loginHero:'',waTemplate:''},curriculum:[]});
 let DB=emptyDB();
 const t5=v=>v?String(v).slice(0,5):'';
 
@@ -424,7 +357,7 @@ async function fetchAll(t,orders=[]){
   }
   return out;
 }
-const settingsRow=()=>{ const s=DB.settings; return {id:1,field_payment:parseInt(s.fieldPayment)||0,monthly_payment:parseInt(s.monthlyPayment)||0,cutoff_date:parseInt(s.cutoffDate)||21,club_name:s.clubName||'FutsalClub App',club_address:s.clubAddress||null,club_phone:s.clubPhone||null,club_email:s.clubEmail||null,club_logo:s.clubLogo||null,login_hero:s.loginHero||null}; };
+const settingsRow=()=>{ const s=DB.settings; return {id:1,field_payment:parseInt(s.fieldPayment)||0,monthly_payment:parseInt(s.monthlyPayment)||0,cutoff_date:parseInt(s.cutoffDate)||21,club_name:s.clubName||'FutsalClub App',club_address:s.clubAddress||null,club_phone:s.clubPhone||null,club_email:s.clubEmail||null,club_logo:s.clubLogo||null,login_hero:s.loginHero||null,wa_template:s.waTemplate||null}; };
 function takeSnapshot(){
   SYNC.forEach(s=>{ const m={}; DB[s.key].map(s.row).filter(Boolean).forEach(r=>m[r.id]=JSON.stringify(r)); SNAP[s.t]=m; });
   SNAP.settings=JSON.stringify(settingsRow()); SNAP.loc=JSON.stringify({n:DB.settings.locations,d:DB.settings.defaultLocation}); SNAP.locNames=[...DB.settings.locations];
@@ -461,7 +394,7 @@ async function loadAll(){
     fresh.settings={
       fieldPayment:x.field_payment??10000,monthlyPayment:x.monthly_payment??150000,cutoffDate:x.cutoff_date||21,
       locations:locs.map(l=>l.name),defaultLocation:(locs.find(l=>l.is_default)||locs[0]||{}).name||'',
-      clubName:x.club_name||'FutsalClub App',clubAddress:x.club_address||'',clubPhone:x.club_phone||'',clubEmail:x.club_email||'',clubLogo:x.club_logo||'',loginHero:x.login_hero||''
+      clubName:x.club_name||'FutsalClub App',clubAddress:x.club_address||'',clubPhone:x.club_phone||'',clubEmail:x.club_email||'',clubLogo:x.club_logo||'',loginHero:x.login_hero||'',waTemplate:x.wa_template||''
     };
     if(REAL_ROLE==='superadmin'&&rolesData) rolesData.forEach(r=>fresh.admins[r.user_id]={name:r.name,role:r.role});
     DB=fresh; takeSnapshot(); return true;
@@ -604,6 +537,9 @@ async function doRegister(){
   }catch(e){ hideLoading(); alert('❌ '+e.message); }
 }
 async function logout(){
+  const yakin = await askConfirm('Apakah Anda yakin ingin keluar dari aplikasi?');
+  if(!yakin) return;
+
   try{ await sb.auth.signOut(); }catch(e){}
   CURRENT_USER=REAL_ROLE=null; CURRENT_ROLE='superadmin'; SNAP={}; DB=emptyDB();
   $('app').classList.remove('active'); $('loginScreen').style.display='grid'; $('loginUsername').value=$('loginPassword').value='';
@@ -1042,19 +978,38 @@ function renderAkunSiswa(){
   else if(CURRENT_ROLE==='superadmin'){ const app=DB.athletes.filter(a=>a.approved); if(!AKUN_ATHLETE_ID&&app.length) AKUN_ATHLETE_ID=app[0].id; ath=getAthlete(AKUN_ATHLETE_ID); }
   else return el.innerHTML='<div class="card"><div class="card-body"><div class="empty">Akses ditolak</div></div></div>';
   if(!ath) return el.innerHTML='<div class="card"><div class="card-body"><div class="empty">Tidak ada data atlet</div></div></div>';
+  
+  // Filter Keuangan (Hanya menghitung tagihan yang relevan dan valid)
+  const validFieldPays = DB.fieldPayments.filter(p => p.athleteId === ath.id);
+  const validMonthlyPays = DB.monthlyPayments.filter(p => {
+    if (p.athleteId !== ath.id) return false;
+    // Hanya hitung bulanan jika atlet aktif DAN (bulan tersebut >= bulan bergabung) DAN ada nominal
+    const joinDate = new Date(ath.joinDate || '2026-01-01');
+    const payDate = new Date(p.year, p.month - 1, 1);
+    return ath.status === 'Aktif' && payDate >= new Date(joinDate.getFullYear(), joinDate.getMonth(), 1) && p.amount > 0;
+  });
+
+  const allP = [
+    ...validFieldPays.map(p => ({...p, type:'Lapangan'})),
+    ...validMonthlyPays.map(p => ({...p, type:'Bulanan'}))
+  ];
+
   const att=DB.attendance.filter(a=>a.athleteId===ath.id), h=att.filter(a=>a.status==='hadir').length, iz=att.filter(a=>a.status==='izin').length, al=att.filter(a=>a.status==='alpa').length;
-  const fp=DB.fieldPayments.filter(p=>p.athleteId===ath.id), mp=DB.monthlyPayments.filter(p=>p.athleteId===ath.id), allP=[...fp.map(p=>({...p,type:'Lapangan'})),...mp.map(p=>({...p,type:'Bulanan'}))];
   const paid=allP.filter(p=>p.status==='lunas').reduce((s,p)=>s+p.amount,0), due=allP.filter(p=>p.status==='belum').reduce((s,p)=>s+p.amount,0);
   const prog=DB.progress.filter(p=>p.athleteId===ath.id), totIt=DB.curriculum.reduce((s,c)=>s+c.items.length,0), scd=prog.filter(p=>p.score&&p.score!=='Belum Dinilai').length, pct=totIt?Math.round(scd/totIt*100):0;
   const today=new Date(), upc=DB.schedules.filter(s=>new Date(s.date)>=today).sort((a,b)=>new Date(a.date)-new Date(b.date)), init=ath.name.split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase();
-  let html=CURRENT_ROLE==='superadmin'?`<div class="toolbar no-print"><select onchange="setAkunAthlete(this.value)">${DB.athletes.filter(a=>a.approved).map(a=>`<option value="${a.id}"${AKUN_ATHLETE_ID===a.id?' selected':''}>${esc(a.name)} (${a.ku})</option>`).join('')}</select><button class="btn btn-outline btn-sm" onclick="printPage()">🖨️ Print</button></div>`:'';
+  
+  let html=CURRENT_ROLE==='superadmin'?`<div class="toolbar no-print"><select onchange="setAkunAthlete(this.value)">${DB.athletes.filter(a=>a.approved).map(a=>`<option value="${a.id}"${AKUN_ATHLETE_ID===a.id?' selected':''}>${esc(a.name)} (${a.ku})</option>`).join('')}</select><button class="btn btn-wa btn-sm" onclick="generateWA('${ath.id}')">💬 Kirim Tagihan WA</button><button class="btn btn-outline btn-sm" onclick="printPage()">🖨️ Print</button></div>`:'';
+  
   html+=`<div class="student-hero"><div class="student-hero-inner"><div class="student-avatar">${init}</div><div class="student-hero-info" style="flex:1"><h2>${esc(ath.name)}</h2><div class="meta">${ath.ku} · ${esc(ath.school||'-')} · Bergabung ${fmtDate(ath.joinDate)}</div><div class="student-hero-badges"><span class="badge badge-green">✓ ${ath.status}</span><span class="badge badge-blue">📱 ${esc(ath.parentPhone)}</span></div></div></div></div>
     <div class="info-cards-grid">
       <div class="info-card"><div class="ic-icon" style="background:var(--pri-s);color:#065F46">📅</div><div class="ic-label">Total Pertemuan</div><div class="ic-value">${h}</div><div class="ic-sub">dari ${DB.schedules.length} sesi</div></div>
       <div class="info-card info"><div class="ic-icon" style="background:#DBEAFE;color:#1E40AF">✅</div><div class="ic-label">Kehadiran</div><div class="ic-value">${h}</div><div class="ic-sub">${iz} izin · ${al} alpa</div></div>
       <div class="info-card warning"><div class="ic-icon" style="background:#FEF3C7;color:#92400E">💰</div><div class="ic-label">Total Pembayaran</div><div class="ic-value">${fmtMoney(paid)}</div><div class="ic-sub">Sisa: ${fmtMoney(due)}</div></div>
       <div class="info-card purple"><div class="ic-icon" style="background:#EDE9FE;color:#5B21B6">📈</div><div class="ic-label">Progres</div><div class="ic-value">${pct}%</div><div class="ic-sub">${scd} dari ${totIt} item</div></div></div>`;
+      
   if(upc.length&&CURRENT_ROLE==='athlete') html+=`<div class="card"><div class="card-head"><div class="card-title">📩 Konfirmasi Kehadiran (H-1/H-2)</div></div><div class="card-body">${upc.slice(0,3).map(s=>{ const cf=DB.attendance.find(a=>a.scheduleId===s.id&&a.athleteId===ath.id)?.athleteConfirmed, d=Math.ceil((new Date(s.date)-today)/864e5), hl=d===0?'Hari ini':`H-${d}`; return `<div style="padding:11px 0;border-bottom:1px solid #F1F5F9;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div><div style="font-weight:600;font-size:12.5px">P${s.pertemuan} S${s.sessionNo} · ${fmtDate(s.date)} <span class="pill pill-blue">${hl}</span></div><div style="color:var(--mut);font-size:11px;margin-top:2px">📍 ${esc(s.location)} · 🕐 ${s.startTime}-${s.endTime}</div>${cf?`<div style="font-size:11px;color:var(--pri);margin-top:3px">✓ Konfirmasi: <b>${cf}</b></div>`:''}</div><div style="display:flex;gap:5px" class="no-print"><button class="btn btn-primary btn-xs" onclick="confirmAttend('${s.id}','${ath.id}','hadir')">✓ Hadir</button><button class="btn btn-outline btn-xs" onclick="confirmAttend('${s.id}','${ath.id}','izin')">✗ Tidak</button></div></div>`; }).join('')}</div></div>`;
+  
   const recAtt=att.slice(-5).reverse().map(a=>{ const s=getSchedule(a.scheduleId); return s?`<tr><td>P${s.pertemuan} S${s.sessionNo}</td><td>${fmtDateShort(s.date)}</td><td><span class="pill ${a.status==='hadir'?'pill-green':a.status==='izin'?'pill-yellow':'pill-red'}">${a.status}</span></td></tr>`:''; }).join('');
   const recPay=allP.sort((a,b)=>new Date(b.paidAt||0)-new Date(a.paidAt||0)).slice(0,5).map(p=>{ const s=p.scheduleId&&getSchedule(p.scheduleId), per=p.type==='Lapangan'&&s?`P${s.pertemuan} S${s.sessionNo}`:`${monthName(+(p.month||PAY_MONTH))} ${p.year||2026}`; return `<tr><td>${p.type}</td><td>${per}</td><td>${fmtMoney(p.amount)}</td><td><span class="pill ${p.status==='lunas'?'pill-green':'pill-yellow'}">${p.status==='lunas'?'Lunas':'Belum'}</span></td></tr>`; }).join('');
   const progHtml=DB.curriculum.map(cat=>{ const cp=prog.filter(p=>cat.items.some(i=>i.name===p.item)&&p.score&&p.score!=='Belum Dinilai'); return cp.length?`<div style="font-weight:700;font-size:10.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;margin:8px 0 5px">${esc(cat.category)}</div>`+cp.map(p=>{ const sp=p.score==='Sangat Baik'||p.score==='Baik'?'pill-green':p.score==='Cukup'?'pill-yellow':'pill-red', w=sp==='pill-green'?100:p.score==='Cukup'?60:30; return `<div style="padding:7px 0;border-bottom:1px solid #F1F5F9"><div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:3px"><span style="font-weight:600">${esc(p.item)}</span><span class="pill ${sp}">${p.score}</span></div><div class="progress-bar"><div class="progress-fill" style="width:${w}%"></div></div>${p.note?`<div style="font-size:10.5px;color:var(--mut);font-style:italic;margin-top:4px">💬 ${esc(p.note)}</div>`:''}</div>`; }).join(''):''; }).join('');
@@ -1064,10 +1019,54 @@ function renderAkunSiswa(){
 }
 function confirmAttend(sid,aid,st){ let r=DB.attendance.find(a=>a.scheduleId===sid&&a.athleteId===aid); if(r) r.athleteConfirmed=st; else DB.attendance.push({id:uid(),scheduleId:sid,athleteId:aid,status:'',note:'',athleteConfirmed:st}); saveDB(); renderAkunSiswa(); alert('✅ Konfirmasi terkirim: '+(st==='hadir'?'Hadir':'Tidak Hadir')); }
 
+// === FUNGSI GENERATE WA ===
+function generateWA(athId){
+  const ath = getAthlete(athId);
+  if(!ath) return;
+  if(!ath.parentPhone) return alert('❌ Nomor HP Orang Tua belum diisi di profil atlet.');
+  
+  // Format nomor HP ke standar WA (628...)
+  let phone = ath.parentPhone.replace(/\D/g, '');
+  if(phone.startsWith('0')) phone = '62' + phone.slice(1);
+  
+  // Hitung data untuk template
+  const att = DB.attendance.filter(a => a.athleteId === ath.id);
+  const h = att.filter(a => a.status === 'hadir').length;
+  
+  const validFieldPays = DB.fieldPayments.filter(p => p.athleteId === ath.id);
+  const validMonthlyPays = DB.monthlyPayments.filter(p => {
+    if (p.athleteId !== ath.id) return false;
+    const joinDate = new Date(ath.joinDate || '2026-01-01');
+    const payDate = new Date(p.year, p.month - 1, 1);
+    return ath.status === 'Aktif' && payDate >= new Date(joinDate.getFullYear(), joinDate.getMonth(), 1) && p.amount > 0;
+  });
+  
+  const allP = [...validFieldPays.map(p => ({...p})), ...validMonthlyPays.map(p => ({...p}))];
+  const due = allP.filter(p => p.status === 'belum').reduce((s,p) => s + p.amount, 0);
+  
+  // Ambil template dari Setting
+  let tmpl = DB.settings.waTemplate;
+  if(!tmpl) {
+    // Template default jika belum pernah disetting
+    tmpl = "Halo Bapak/Ibu Orang Tua dari {nama},\n\nKami dari manajemen {club} ingin menginformasikan bahwa ananda tercatat hadir sebanyak {hadir} sesi.\n\nTotal tunggakan saat ini adalah sebesar {tunggakan}.\n\nMohon kesediaannya untuk melakukan pembayaran. Terima kasih.";
+  }
+  
+  // Ganti placeholder
+  let msg = tmpl
+    .replace(/{nama}/g, ath.name)
+    .replace(/{club}/g, DB.settings.clubName)
+    .replace(/{hadir}/g, h)
+    .replace(/{tunggakan}/g, fmtMoney(due));
+  
+  // Buka WA
+  const url = `https://wa.me/${phone}?text=${encodeURIComponent(msg)}`;
+  window.open(url, '_blank');
+}
+
 // SETTING
 const setSetTab=t=>{ SET_TAB=t; renderSetting(); }, formatDoc=(c,v)=>{ document.execCommand(c,false,v); $('editorContent').focus(); };
 function renderSetting(){
-  const tabs=[['nominal','💵 Nominal'],['lokasi','📍 Lokasi'],['kurikulum','📚 Kurikulum'],['profil','🏟️ Profil Club'],['login','🖥️ Tampilan Depan'],['user','👤 User'],['log','📜 Log']].map(([k,l])=>`<div class="tab ${SET_TAB===k?'active':''}" onclick="setSetTab('${k}')">${l}</div>`).join('');
+  const tabs=[['nominal','💵 Nominal'],['lokasi','📍 Lokasi'],['kurikulum','📚 Kurikulum'],['profil','🏟️ Profil Club'],['login','🖥️ Tampilan Depan'],['wa','💬 Template WA'],['user','👤 User'],['log','📜 Log']].map(([k,l])=>`<div class="tab ${SET_TAB===k?'active':''}" onclick="setSetTab('${k}')">${l}</div>`).join('');
   const s=DB.settings, views={
     nominal:()=>`<div class="card"><div class="card-head"><div class="card-title">💵 Nominal Pembayaran</div></div><div class="card-body"><div class="setting-row"><div><div class="lbl">Pembayaran Lapangan</div><div class="hint">Per kehadiran sesi</div></div><input type="number" id="set_field" value="${s.fieldPayment}"></div><div class="setting-row"><div><div class="lbl">Pembayaran Bulanan</div><div class="hint">Kewajiban rutin atlet aktif</div></div><input type="number" id="set_monthly" value="${s.monthlyPayment}"></div><div class="setting-row"><div><div class="lbl">Tanggal Cutoff</div><div class="hint">Daftar ≥ tgl ini dihitung 1 bulan penuh</div></div><input type="number" id="set_cutoff" value="${s.cutoffDate}"></div><div style="margin-top:14px;text-align:right"><button class="btn btn-primary btn-sm" onclick="saveSetNominal()">💾 Simpan</button></div></div></div>`,
     lokasi:()=>`<div class="card"><div class="card-head"><div class="card-title">📍 Daftar Lokasi Latihan</div><button class="btn btn-primary btn-sm" onclick="addLocation()">+ Tambah Lokasi</button></div><div class="card-body">${s.locations.length?s.locations.map((l,i)=>`<div class="setting-row"><div><div class="lbl">${esc(l)}</div>${s.defaultLocation===l?'<div class="hint" style="color:var(--pri)">✓ Default</div>':''}</div><div style="display:flex;gap:5px;justify-content:flex-end">${s.defaultLocation!==l?`<button class="btn btn-outline btn-xs" onclick="setDefaultLocation('${l.replace(/'/g,"\\'")}')">Jadikan Default</button>`:''}${s.locations.length>1?`<button class="btn btn-danger btn-xs" onclick="deleteLocation(${i})">Hapus</button>`:''}</div></div>`).join(''):'<div class="empty">Belum ada lokasi</div>'}</div></div>`,
@@ -1098,6 +1097,17 @@ function renderSetting(){
     </div></div>`,
     profil:()=>`<div class="card"><div class="card-head"><div class="card-title">🏟️ Profil Club</div></div><div class="card-body"><div class="setting-row"><div><div class="lbl">Logo Club</div><div class="hint">PNG/JPG max 2MB</div></div><div style="display:flex;gap:8px;align-items:center"><div class="logo-preview" id="logoPreview">${s.clubLogo?`<img src="${s.clubLogo}">`:'<span style="font-size:22px">⚽</span>'}</div><input type="file" accept="image/*" onchange="uploadLogo(this)" style="padding:6px;border:1.5px solid var(--bdr);border-radius:8px;font-size:11px"></div></div><div class="setting-row"><div class="lbl">Nama Club</div><input id="set_clubname" value="${esc(s.clubName)}"></div><div class="setting-row"><div class="lbl">Alamat</div><input id="set_clubaddr" value="${esc(s.clubAddress)}"></div><div class="setting-row"><div class="lbl">No. HP</div><input id="set_clubphone" value="${esc(s.clubPhone)}"></div><div class="setting-row"><div class="lbl">Email</div><input id="set_clubemail" value="${esc(s.clubEmail)}"></div><div style="margin-top:14px;text-align:right"><button class="btn btn-primary btn-sm" onclick="saveSetProfil()">💾 Simpan</button></div></div></div>`,
     login:()=>`<div class="card"><div class="card-head"><div class="card-title">🖥️ Pengaturan Teks Halaman Login</div></div><div class="card-body"><div class="notice" style="margin-bottom:12px">Gunakan editor di bawah ini untuk mengubah teks di halaman depan (sebelum login). Anda bisa menebalkan huruf, mengubah ukuran, dan mengatur posisi (mirip Microsoft Word).</div><div class="editor-toolbar">${[['bold','<b>B</b>','Tebal'],['italic','<i>I</i>','Miring'],['underline','<u>U</u>','Garis Bawah'],['fontSize','A+','Besar','5'],['fontSize','A','Normal','3'],['fontSize','A-','Kecil','1'],['justifyLeft','⬅','Kiri'],['justifyCenter','↔','Tengah'],['justifyRight','➡','Kanan'],['insertUnorderedList','•','List']].map(([c,t,ti,v])=>`<button class="editor-btn" onclick="formatDoc('${c}'${v?`,'${v}'`:''})" title="${ti}">${t}</button>`).join('')}</div><div id="editorContent" class="editor-content" contenteditable="true">${s.loginHero||''}</div><div style="margin-top:14px;text-align:right"><button class="btn btn-primary btn-sm" onclick="saveLoginPage()">💾 Simpan Tampilan</button></div></div></div>`,
+    wa:()=>`<div class="card"><div class="card-head"><div class="card-title">💬 Pengaturan Template WhatsApp</div></div><div class="card-body">
+      <div class="notice" style="margin-bottom:12px">
+        Gunakan kode berikut untuk menyisipkan data otomatis:<br>
+        <code>{nama}</code> = Nama Atlet<br>
+        <code>{club}</code> = Nama Club<br>
+        <code>{hadir}</code> = Total Kehadiran<br>
+        <code>{tunggakan}</code> = Total Sisa Tagihan
+      </div>
+      <div class="field"><textarea id="set_wa_template" rows="6">${esc(s.waTemplate || "Halo Bapak/Ibu Orang Tua dari {nama},\n\nKami dari manajemen {club} ingin menginformasikan bahwa ananda tercatat hadir sebanyak {hadir} sesi.\n\nTotal tunggakan saat ini adalah sebesar {tunggakan}.\n\nMohon kesediaannya untuk melakukan pembayaran. Terima kasih.")}</textarea></div>
+      <div style="margin-top:14px;text-align:right"><button class="btn btn-primary btn-sm" onclick="saveWaTemplate()">💾 Simpan Template</button></div>
+    </div></div>`,
     user:()=>`<div class="notice-green" style="margin-bottom:14px;line-height:1.6">
       <b>⚙️ Pengaturan Hak Akses</b><br>
       Centang menu yang boleh diakses oleh masing-masing role, lalu klik <b>Simpan</b>.
@@ -1137,7 +1147,27 @@ function renderSetting(){
   $('page-setting').innerHTML=`<div class="tabs no-print">${tabs}</div>`+views[SET_TAB]();
 }
 function saveLoginPage(){ DB.settings.loginHero=$('editorContent').innerHTML; saveDB(); applySettingsToUI(); alert('✅ Tampilan halaman login berhasil disimpan!'); }
-function saveSetNominal(){ Object.assign(DB.settings,{fieldPayment:parseInt($('set_field').value)||10000,monthlyPayment:parseInt($('set_monthly').value)||150000,cutoffDate:parseInt($('set_cutoff').value)||21}); saveDB(); alert('✅ Nominal disimpan'); }
+function saveWaTemplate(){ DB.settings.waTemplate=$('set_wa_template').value; saveDB(); alert('✅ Template WhatsApp berhasil disimpan!'); }
+
+// === PERBAIKAN SIMPAN NOMINAL: SINKRONISASI TAGIHAN BELUM BAYAR ===
+function saveSetNominal(){ 
+  const newField = parseInt($('set_field').value) || 10000;
+  const newMonthly = parseInt($('set_monthly').value) || 150000;
+  Object.assign(DB.settings,{ fieldPayment: newField, monthlyPayment: newMonthly, cutoffDate: parseInt($('set_cutoff').value) || 21 }); 
+  
+  // Sinkronisasi tagihan bulanan yang belum lunas
+  DB.monthlyPayments.forEach(p => {
+    if (p.status === 'belum') p.amount = newMonthly;
+  });
+  // Sinkronisasi tagihan lapangan yang belum lunas
+  DB.fieldPayments.forEach(p => {
+    if (p.status === 'belum') p.amount = newField;
+  });
+
+  saveDB(); 
+  alert('✅ Nominal dan tagihan yang belum lunas berhasil diperbarui'); 
+}
+
 async function addLocation(){ const n=await askPrompt('Nama lokasi baru:','Lapangan C'); if(n){ DB.settings.locations.push(n); saveDB(); renderSetting(); } }
 function setDefaultLocation(l){ DB.settings.defaultLocation=l; saveDB(); renderSetting(); }
 async function deleteLocation(i){ if(await askConfirm(`Hapus lokasi "${DB.settings.locations[i]}"?`)){ DB.settings.locations.splice(i,1); saveDB(); renderSetting(); } }
