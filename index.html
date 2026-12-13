@@ -109,76 +109,93 @@ td{padding:9px 11px;border-bottom:1px solid #F1F5F9;vertical-align:middle}tr:las
 .sidebar-overlay.active{display:block}
 
 .print-header,.print-footer,.print-only{display:none}
+/* =====================================================================
+   TEMPLATE PRINT FutsalApp
+   Cara pakai: HAPUS seluruh blok  @media print{ ... }  yang lama
+   (dari "/* === PERBAIKAN CSS PRINT === *\/" sampai tanda } penutupnya,
+   tepat sebelum "@media(max-width:900px)"), lalu tempel isi file ini.
+   ===================================================================== */
 
-/* === PERBAIKAN CSS PRINT === */
+@page{size:A4 portrait;margin:12mm 10mm 14mm 10mm}
+
 @media print{
-  @page{size:A4 portrait;margin:20mm 12mm 15mm 12mm} /* Margin atas 20mm untuk memberi ruang kop */
-  body{background:#fff;font-size:9pt;zoom: 0.95;} /* Zoom 95% agar muat banyak konten */
-  
-  /* Sembunyikan UI */
-  .sidebar,.topbar,.sheet-bar,.tabs,.toolbar,.action-cell,.no-print,.modal-bg,.btn,.sidebar-overlay,.mobile-menu-btn,.loading-overlay{display:none!important}
-  
-  /* Tampilkan halaman aktif saja */
-  .app.active,.main,.page.active{display:block!important}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  html,body{background:#fff!important;color:#0F172A;font-size:9.5pt;line-height:1.4}
+
+  /* ---- sembunyikan elemen layar ---- */
+  .sidebar,.topbar,.sheet-bar,.tabs,.toolbar,.no-print,.modal-bg,.btn,
+  .sidebar-overlay,.mobile-menu-btn,.loading-overlay,.uidlg-bg,.notice,.notice-green{display:none!important}
+
+  /* ---- tampilkan halaman aktif saja ---- */
+  .app.active,.main{display:block!important;min-height:0!important}
   .content{padding:0!important}
   .page{display:none!important}
+  .page.active{display:block!important}
+  .table-scroll{overflow:visible!important}
+  .print-only{display:inline!important}
+  td.print-only,th.print-only{display:table-cell!important}
 
-  /* --- KOP SURAT DIPAKSA DI ATAS KERTAS --- */
-  .print-header{
-    display:block!important;
-    position:fixed; /* Trik agar selalu di atas */
-    top:0; 
-    left:0; 
-    right:0;
-    background:#fff;
-    border-bottom:2px solid #333;
-    padding-bottom:10px;
-    margin-bottom:20px;
-    z-index:999;
-  }
-  .print-header-inner{
-    display:flex;
-    align-items:center;
-    gap:14px;
-  }
-  .print-logo{
-    display:block!important;
-    width:55px;height:55px;object-fit:contain;
-  }
-  .print-club{font-weight:800;font-size:14pt;line-height:1.2;color:#000}
-  .print-addr{font-size:9pt;color:#333;margin-top:2px}
-  .print-title{font-weight:700;font-size:12pt;margin-top:10px;text-align:center;text-transform:uppercase;border-bottom:1px solid #ccc;padding-bottom:4px;color:#000}
-  .print-meta{text-align:center;margin-bottom:0;font-size:9pt;color:#333}
+  /* ---- KOP SURAT (mengalir di atas halaman pertama) ---- */
+  .print-header{display:block!important;position:static;margin:0 0 7mm;padding:0;border:0;background:none}
+  .print-header-inner{display:flex;align-items:center;gap:12px;padding-bottom:8px;border-bottom:4px double #047857}
+  .print-logo{display:block;width:56px;height:56px;object-fit:contain}
+  .print-club{font-size:16pt;font-weight:800;color:#065F46;line-height:1.15}
+  .print-addr{font-size:8.5pt;color:#475569;margin-top:2px}
+  .print-title{margin-top:10px;padding:0;border:0;text-align:center;font-size:12.5pt;font-weight:800;letter-spacing:.14em;color:#0F172A}
+  .print-title::after{content:"";display:block;width:64px;height:3px;background:#10B981;margin:5px auto 0;border-radius:2px}
+  .print-meta{text-align:center;font-size:8.5pt;color:#64748B;margin-top:5px}
 
-  /* Beri jarak pada isi konten agar tidak tertutup kop yang fixed */
-  #contentArea { padding-top: 110px !important; } 
+  /* ---- KARTU & RINGKASAN ---- */
+  .card,.stat,.info-card,.summary-item{box-shadow:none!important;border:1px solid #CBD5E1!important;border-radius:5px!important;background:#fff!important}
+  .card{margin-bottom:8px;overflow:visible!important}
+  .card-head{padding:6px 10px;border-bottom:1px solid #CBD5E1;background:#F0FDF4!important}
+  .card-title{font-size:10.5pt;font-weight:800;color:#065F46}
+  .card-body{padding:8px 10px}
+  .stats,.info-cards-grid,.summary-row{display:grid!important;grid-template-columns:repeat(4,1fr)!important;gap:6px;margin-bottom:8px;break-inside:avoid}
+  .stat,.info-card,.summary-item{padding:7px 9px}
+  .stat .val,.info-card .ic-value,.summary-item .sum-val{font-size:14pt}
+  .two-col,.form-grid{display:block!important}
+  .info-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 
-  /* --- ISI KONTEN --- */
-  .card,.stat,.info-card{box-shadow:none!important;border:1px solid #999!important;page-break-inside:avoid;margin-bottom:10px}
-  .stats,tr{page-break-inside:avoid}
-  table{font-size:8.5pt;width:100%;border-collapse:collapse}
-  th{background:#e5e7eb!important;border:1px solid #999!important;padding:5px!important;color:#000}
-  td{border:1px solid #ccc!important;padding:5px!important;color:#000}
+  /* ---- TABEL ---- */
+  table{width:100%;border-collapse:collapse;font-size:8.5pt;margin:0}
+  thead{display:table-header-group}
+  tr{break-inside:avoid;page-break-inside:avoid}
+  th{background:#D1FAE5!important;color:#064E3B!important;border:1px solid #94A3B8!important;padding:4px 6px!important;font-size:8pt;text-transform:uppercase;letter-spacing:.02em;text-align:left}
+  td{border:1px solid #CBD5E1!important;padding:3.5px 6px!important;color:#0F172A}
+  tbody tr:nth-child(even) td{background:#F8FAFC!important}
+  .empty{padding:14px;text-align:center;color:#64748B}
+  .empty .em{display:none}
 
-  /* --- FOOTER --- */
-  .print-footer{
-    display:flex!important;
-    position:fixed;
-    bottom:5mm;left:12mm;right:12mm;
-    justify-content:space-between;
-    font-size:8pt;color:#666;
-    border-top:1px solid #ccc;
-    padding-top:5px;
-  }
-  
-  .print-only{display:table-cell!important}
-  .student-hero{background:#f0f0f0!important;color:#000!important;border:1px solid #ccc;padding:12px;margin-bottom:10px}
+  /* ---- LENCANA / PILL ---- */
+  .pill,.badge{display:inline-block;padding:1px 7px;border-radius:10px;font-size:7.5pt;font-weight:700;border:1px solid transparent}
+  .pill-green,.badge-green{background:#D1FAE5!important;color:#065F46!important;border-color:#6EE7B7!important}
+  .pill-red,.badge-red{background:#FEE2E2!important;color:#991B1B!important;border-color:#FCA5A5!important}
+  .pill-yellow,.badge-yellow{background:#FEF3C7!important;color:#92400E!important;border-color:#FCD34D!important}
+  .pill-blue,.badge-blue{background:#DBEAFE!important;color:#1E40AF!important;border-color:#93C5FD!important}
+  .pill-gray,.badge-gray{background:#F1F5F9!important;color:#334155!important;border-color:#CBD5E1!important}
+
+  /* ---- PROGRES & AKUN SISWA ---- */
+  .progress-bar{height:6px;background:#E2E8F0!important;border-radius:6px}
+  .progress-fill{background:#10B981!important;border-radius:6px}
+  .student-hero{background:#ECFDF5!important;color:#0F172A!important;border:1px solid #A7F3D0;border-left:5px solid #10B981;border-radius:6px;padding:10px 14px;margin-bottom:8px;break-inside:avoid}
   .student-hero::before{display:none}
-  .student-hero-info h2{color:#000;font-size:14pt}
-  .student-hero-info .meta{color:#333;font-size:8pt}
-  .student-avatar{width:40px;height:40px;font-size:16px;border-radius:10px}
-  .badge,.pill{border:1px solid #999!important;background:#fff!important;color:#000!important;font-size:8pt}
+  .student-hero-inner{gap:12px}
+  .student-avatar{width:44px;height:44px;font-size:16pt;border-radius:10px;background:#10B981!important;color:#fff!important}
+  .student-hero-info h2{color:#064E3B;font-size:14pt}
+  .student-hero-info .meta{color:#334155;font-size:8.5pt}
+  .info-card::after{width:3px}
+  .log-item{padding:4px 0}
+
+  /* ---- KALENDER ---- */
+  .page.active [style*="repeat(7,1fr)"]{gap:2px!important}
+
+  /* ---- FOOTER (dicetak sekali di akhir dokumen) ---- */
+  .print-footer{display:flex!important;position:static;justify-content:space-between;margin-top:8mm;padding-top:5px;border-top:1px solid #CBD5E1;font-size:8pt;color:#64748B}
 }
+
+/* Nomor halaman (Chrome/Edge terbaru; browser lain mengabaikan) */
+@page{@bottom-center{content:"Halaman " counter(page) " dari " counter(pages);font-size:8pt;color:#64748B}}
 
 @media(max-width:900px){
   .auth,.app.active,.setting-row,.two-col,.form-grid{grid-template-columns:1fr}
