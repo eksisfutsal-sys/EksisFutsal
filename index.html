@@ -1191,22 +1191,33 @@ function saveLoginPage(){ DB.settings.loginHero=$('editorContent').innerHTML; sa
 function saveWaTemplate(){ DB.settings.waTemplate=$('set_wa_template').value; saveDB(); alert('✅ Template WhatsApp berhasil disimpan!'); }
 
 // === PERBAIKAN SIMPAN NOMINAL: SINKRONISASI TAGIHAN BELUM BAYAR ===
-function saveSetNominal(){ 
+async function saveSetNominal(){ 
   const newField = parseInt($('set_field').value) || 10000;
   const newMonthly = parseInt($('set_monthly').value) || 150000;
+  
+  showLoading('Memperbarui nominal...', 'Menyesuaikan tagihan yang belum lunas');
+  
+  // 1. Update pengaturan utama
   Object.assign(DB.settings,{ fieldPayment: newField, monthlyPayment: newMonthly, cutoffDate: parseInt($('set_cutoff').value) || 21 }); 
   
-  // Sinkronisasi tagihan bulanan yang belum lunas
+  // 2. Sinkronisasi tagihan bulanan yang belum lunas
   DB.monthlyPayments.forEach(p => {
     if (p.status === 'belum') p.amount = newMonthly;
   });
-  // Sinkronisasi tagihan lapangan yang belum lunas
+  
+  // 3. Sinkronisasi tagihan lapangan yang belum lunas
   DB.fieldPayments.forEach(p => {
     if (p.status === 'belum') p.amount = newField;
   });
 
+  // 4. Panggil fungsi simpan standar (yang punya mekanisme antrean aman)
   saveDB(); 
-  alert('✅ Nominal dan tagihan yang belum lunas berhasil diperbarui'); 
+  
+  // 5. Beri jeda sebentar agar proses simpan di latar belakang selesai
+  setTimeout(() => {
+    hideLoading();
+    alert('✅ Nominal dan tagihan yang belum lunas berhasil diperbarui'); 
+  }, 1500);
 }
 
 async function addLocation(){ const n=await askPrompt('Nama lokasi baru:','Lapangan C'); if(n){ DB.settings.locations.push(n); saveDB(); renderSetting(); } }
