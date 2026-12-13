@@ -110,17 +110,88 @@ td{padding:9px 11px;border-bottom:1px solid #F1F5F9;vertical-align:middle}tr:las
 
 .print-header,.print-footer,.print-only{display:none}
 @media print{
-  @page{size:A4 portrait;margin:12mm}
+  @page{size:A4 portrait;margin:15mm 12mm}
   body{background:#fff;font-size:10pt}
+  
+  /* Sembunyikan elemen navigasi & UI */
   .sidebar,.topbar,.sheet-bar,.tabs,.toolbar,.action-cell,.no-print,.modal-bg,.btn,.sidebar-overlay,.mobile-menu-btn,.loading-overlay{display:none!important}
-  .app.active,.main,.page.active{display:block!important}.content{padding:0!important}.page{display:none!important}
-  .print-header{display:block!important;margin-bottom:12px;border-bottom:2px solid #333;padding-bottom:10px}
-  .print-header-inner{display:flex;align-items:center;gap:14px}.print-logo{width:50px;height:50px;object-fit:contain}.print-club{font-weight:800;font-size:13pt}.print-addr,.print-meta{font-size:9pt;color:#555}.print-title{font-weight:700;font-size:12pt;margin-top:8px;text-align:center;text-transform:uppercase}.print-meta{text-align:center;margin-bottom:10px}
-  .print-footer{display:flex!important;position:fixed;bottom:5mm;left:12mm;right:12mm;justify-content:space-between;font-size:8pt;color:#666;border-top:1px solid #ccc;padding-top:4px}
+  
+  /* Paksa tampilan halaman aktif */
+  .app.active,.main,.page.active{display:block!important}
+  .content{padding:0!important}
+  .page{display:none!important}
+  
+  /* --- PERBAIKAN KOP SURAT (HEADER) --- */
+  .print-header{
+    display:block!important;
+    border-bottom:2px solid #333;
+    padding-bottom:10px;
+    margin-bottom:20px; /* Jarak yang cukup antara kop dan isi */
+  }
+  .print-header-inner{
+    display:flex;
+    align-items:center;
+    gap:14px;
+  }
+  .print-logo{width:55px;height:55px;object-fit:contain}
+  .print-club{font-weight:800;font-size:14pt;line-height:1.2}
+  .print-addr{font-size:9pt;color:#555;margin-top:2px}
+  
+  /* Judul di tengah */
+  .print-title{
+    font-weight:700;
+    font-size:12pt;
+    margin-top:15px;
+    text-align:center;
+    text-transform:uppercase;
+    border-bottom:1px solid #ccc;
+    padding-bottom:6px;
+  }
+  .print-meta{
+    text-align:center;
+    margin-bottom:15px;
+    font-size:9pt;
+    color:#555;
+  }
+
+  /* --- ISI KONTEN & TABEL --- */
+  .card,.stat,.info-card{
+    box-shadow:none!important;
+    border:1px solid #999!important;
+    page-break-inside:avoid;
+    margin-bottom:12px;
+  }
+  .stats,tr{page-break-inside:avoid}
+  table{font-size:9pt;width:100%;border-collapse:collapse}
+  th{
+    background:#e5e7eb!important;
+    -webkit-print-color-adjust:exact;
+    print-color-adjust:exact;
+    border:1px solid #999!important;
+    padding:6px!important;
+  }
+  td{border:1px solid #ccc!important;padding:6px!important}
+
+  /* --- FOOTER --- */
+  .print-footer{
+    display:flex!important;
+    position:fixed;
+    bottom:5mm;
+    left:12mm;
+    right:12mm;
+    justify-content:space-between;
+    font-size:8pt;
+    color:#666;
+    border-top:1px solid #ccc;
+    padding-top:5px;
+  }
+
+  /* Elemen khusus print */
   .print-only{display:table-cell!important}
-  .card,.stat,.info-card{box-shadow:none!important;border:1px solid #999!important;page-break-inside:avoid;margin-bottom:8px}
-  .stats,tr{page-break-inside:avoid}table{font-size:9pt}th{background:#e5e7eb!important;-webkit-print-color-adjust:exact;print-color-adjust:exact;cursor:default}
-  .student-hero{background:#f0f0f0!important;color:#000!important;border:1px solid #ccc}.student-hero::before{display:none}.student-hero-info h2{color:#000}.student-hero-info .meta{color:#333}
+  .student-hero{background:#f0f0f0!important;color:#000!important;border:1px solid #ccc}
+  .student-hero::before{display:none}
+  .student-hero-info h2{color:#000}
+  .student-hero-info .meta{color:#333}
   .badge,.pill{border:1px solid #999!important;background:#fff!important;color:#000!important;-webkit-print-color-adjust:exact}
 }
 
