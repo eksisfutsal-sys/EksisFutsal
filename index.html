@@ -177,7 +177,10 @@ td{padding:9px 11px;border-bottom:1px solid #F1F5F9;vertical-align:middle}tr:las
     <div class="field"><label>Email</label><input type="email" id="loginUsername" placeholder="nama@email.com" autocomplete="username"></div>
     <div class="field"><label>Password</label><input type="password" id="loginPassword" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()"></div>
     <button class="btn btn-primary btn-full" onclick="doLogin()">Masuk →</button>
-    <div class="notice">⚠️ Atlet baru hanya bisa login setelah <b>di-approve admin</b>.</div>
+    <!-- TAMBAHAN: Notifikasi pending approval -->
+    <div style="text-align:center; margin-top:12px; font-size:11.5px; color:#64748B; background:#F8FAFC; padding:8px; border-radius:6px; border:1px dashed #CBD5E1;">
+      Baru daftar? Akun Anda harus <b>disetujui Admin</b> terlebih dahulu sebelum bisa masuk.
+    </div>
     <div class="auth-link">Belum punya akun? <a onclick="showScreen('registerScreen')">Daftar di sini</a></div>
   </div></div>
 </div>
@@ -267,7 +270,7 @@ td{padding:9px 11px;border-bottom:1px solid #F1F5F9;vertical-align:middle}tr:las
 
 <script>
 const $=id=>document.getElementById(id), MONTHS=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'], MS=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Ags','Sep','Okt','Nov','Des'];
-const ROLE_ACCESS={superadmin:['dashboard','database','presensi','progres','pembayaran','akunsiswa','setting'],coach:['progres'],fieldadmin:['presensi'],payadmin:['pembayaran'],athlete:['akunsiswa']};
+let ROLE_ACCESS={superadmin:['dashboard','database','presensi','progres','pembayaran','akunsiswa','setting'],coach:['progres'],fieldadmin:['presensi'],payadmin:['pembayaran'],athlete:['akunsiswa']};
 const ROLE_LABELS={superadmin:'Super Admin',coach:'Pelatih',fieldadmin:'Admin Lapangan',payadmin:'Admin Pembayaran',athlete:'Atlet'};
 const PAGE_LABELS={dashboard:'Dashboard',database:'Database',presensi:'Presensi',progres:'Progres Latihan',pembayaran:'Pembayaran',akunsiswa:'Akun Siswa',setting:'Setting'};
 const PAGE_ICONS={dashboard:'🏠',database:'👥',presensi:'✅',progres:'📈',pembayaran:'💰',akunsiswa:'🎓',setting:'⚙️'};
@@ -383,7 +386,7 @@ async function loadAll(){
     items.forEach(i=>{ ITEM_BY_NAME[i.name]=i.id; ITEM_BY_ID[i.id]=i.name; });
 
     const fresh=emptyDB();
-    fresh.curriculum=cats.map(c=>({category:c.name,items:items.filter(i=>i.category_id===c.id).map(i=>({name:i.name,desc:i.description||''}))}));
+    fresh.curriculum=cats.map(c=>({id:c.id,category:c.name,items:items.filter(i=>i.category_id===c.id).map(i=>({id:i.id,name:i.name,desc:i.description||''}))}));
     SYNC.forEach((s,idx)=>{ fresh[s.key]=syncResults[idx].map(s.from); });
 
     if(st.error) throw new Error('settings: '+st.error.message);
@@ -397,6 +400,31 @@ async function loadAll(){
     DB=fresh; takeSnapshot(); return true;
   }catch(e){ console.error('loadAll',e); alert('❌ Gagal memuat data dari database:\n'+e.message); return false; }
 }
+
+// === LOAD & SAVE HAK AKSES ===
+async function loadPermissions(){
+  if(!sb) return;
+  try{
+    const r = await sb.from('role_permissions').select('role,menus');
+    if(r.error) throw r.error;
+    if(r.data && r.data.length){
+      r.data.forEach(row => {
+        if(row.menus && Array.isArray(row.menus)) ROLE_ACCESS[row.role] = row.menus;
+      });
+    }
+  }catch(e){ console.error('loadPermissions:', e); }
+}
+
+async function savePermissions(role, menus){
+  if(!sb) return false;
+  try{
+    const r = await sb.from('role_permissions').upsert({ role, menus: menus, updated_at: new Date().toISOString() }, { onConflict: 'role' });
+    if(r.error) throw r.error;
+    ROLE_ACCESS[role] = menus;
+    return true;
+  }catch(e){ console.error(e); alert('❌ Gagal simpan hak akses:\n'+e.message); return false; }
+}
+
 async function syncTable(s){
   const cur={},up=[],snap=SNAP[s.t]||{};
   DB[s.key].map(s.row).filter(Boolean).forEach(r=>{ const j=JSON.stringify(r); cur[r.id]=j; if(snap[r.id]!==j) up.push(r); });
@@ -457,10 +485,11 @@ async function bootAfterAuth(user){
     const a=await sb.from('athletes').select('id,approved').eq('auth_user_id',user.id).maybeSingle();
     if(a.error) return fail('❌ Gagal memuat akun: '+a.error.message);
     if(!a.data) return fail('❌ Akun ini belum terdaftar sebagai atlet atau staf.');
-    if(!a.data.approved) return fail('⏳ Akun belum di-approve admin');
+    if(!a.data.approved) return fail('⏳ Akun belum di-approve admin. Silakan hubungi admin club.');
     REAL_ROLE=CURRENT_ROLE='athlete'; athleteId=a.data.id; CURRENT_USER={id:athleteId,name:'Atlet'};
   }
   if(!await loadAll()) return fail('Silakan coba login lagi.');
+  await loadPermissions(); // <--- Muat hak akses dari DB
   if(athleteId) CURRENT_USER=DB.athletes.find(x=>x.id===athleteId)||CURRENT_USER;
   applySettingsToUI(); hideLoading(); enterApp(); return true;
 }
@@ -503,7 +532,9 @@ async function doRegister(){
     hideLoading();
     if(r.error) return alert('❌ '+(/database error/i.test(r.error.message||'')?'Pendaftaran gagal. Nama lengkap mungkin sudah terdaftar (tambahkan inisial) atau data tidak valid.':r.error.message));
     if(r.data?.session) try{ await sb.auth.signOut(); }catch(e){}
-    alert(`✅ Pendaftaran terkirim!\n\nNama: ${name}\nKU: ${calcKU(bd)}\n\nJika diminta, konfirmasi email Anda dulu. Setelah itu tunggu approval admin, lalu login dengan email & password.`);
+    
+    // Notifikasi Pendaftaran Berhasil
+    alert(`✅ Pendaftaran Berhasil!\n\nHalo ${name}, data Anda sudah masuk ke sistem kami.\n\n⚠️ STATUS: MENUNGGU PERSETUJUAN ADMIN.\nAnda baru bisa login setelah Admin menyetujui pendaftaran Anda. Silakan cek kembali secara berkala.`);
     showScreen('loginScreen');
   }catch(e){ hideLoading(); alert('❌ '+e.message); }
 }
@@ -852,10 +883,69 @@ function renderSetting(){
   const s=DB.settings, views={
     nominal:()=>`<div class="card"><div class="card-head"><div class="card-title">💵 Nominal Pembayaran</div></div><div class="card-body"><div class="setting-row"><div><div class="lbl">Pembayaran Lapangan</div><div class="hint">Per kehadiran sesi</div></div><input type="number" id="set_field" value="${s.fieldPayment}"></div><div class="setting-row"><div><div class="lbl">Pembayaran Bulanan</div><div class="hint">Kewajiban rutin atlet aktif</div></div><input type="number" id="set_monthly" value="${s.monthlyPayment}"></div><div class="setting-row"><div><div class="lbl">Tanggal Cutoff</div><div class="hint">Daftar ≥ tgl ini dihitung 1 bulan penuh</div></div><input type="number" id="set_cutoff" value="${s.cutoffDate}"></div><div style="margin-top:14px;text-align:right"><button class="btn btn-primary btn-sm" onclick="saveSetNominal()">💾 Simpan</button></div></div></div>`,
     lokasi:()=>`<div class="card"><div class="card-head"><div class="card-title">📍 Daftar Lokasi Latihan</div><button class="btn btn-primary btn-sm" onclick="addLocation()">+ Tambah Lokasi</button></div><div class="card-body">${s.locations.length?s.locations.map((l,i)=>`<div class="setting-row"><div><div class="lbl">${esc(l)}</div>${s.defaultLocation===l?'<div class="hint" style="color:var(--pri)">✓ Default</div>':''}</div><div style="display:flex;gap:5px;justify-content:flex-end">${s.defaultLocation!==l?`<button class="btn btn-outline btn-xs" onclick="setDefaultLocation('${l.replace(/'/g,"\\'")}')">Jadikan Default</button>`:''}${s.locations.length>1?`<button class="btn btn-danger btn-xs" onclick="deleteLocation(${i})">Hapus</button>`:''}</div></div>`).join(''):'<div class="empty">Belum ada lokasi</div>'}</div></div>`,
-    kurikulum:()=>`<div class="card"><div class="card-head"><div class="card-title">📚 Kurikulum Futsal Academy</div></div><div class="card-body">${DB.curriculum.map(c=>`<div style="background:#F8FAFC;padding:10px 14px;border-radius:9px;margin-bottom:8px"><b>${esc(c.category)}</b></div>`+c.items.map(it=>`<div style="padding:9px 0 9px 18px;border-bottom:1px solid #F1F5F9"><div style="font-weight:600;font-size:12.5px">${esc(it.name)}</div><div style="font-size:11px;color:var(--mut);margin-top:2px">${esc(it.desc)}</div></div>`).join('')).join('')}<div class="notice-green" style="margin-top:12px">💡 Kurikulum ini yang tampil di halaman Progres Latihan</div></div></div>`,
+    // UPDATE KURIKULUM CRUD
+    kurikulum:()=>`<div class="card"><div class="card-head"><div class="card-title">📚 Kurikulum Futsal Academy</div><button class="btn btn-primary btn-sm" onclick="addCategory()">+ Tambah Kategori</button></div><div class="card-body">
+      ${DB.curriculum.map(c=>`
+        <div style="background:#F8FAFC;padding:10px 14px;border-radius:9px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center">
+          <b style="font-size:13.5px">${esc(c.category)}</b>
+          <div class="action-cell no-print">
+            <button class="btn btn-outline btn-xs" onclick="addItem('${c.id}')">+ Item</button>
+            <button class="btn btn-outline btn-xs" onclick="editCategory('${c.id}','${esc(c.category)}')">✏️ Edit</button>
+            <button class="btn btn-danger btn-xs" onclick="deleteCategory('${c.id}','${esc(c.category)}')">🗑️ Hapus</button>
+          </div>
+        </div>
+        ${c.items.map(it=>`
+          <div style="padding:9px 0 9px 18px;border-bottom:1px solid #F1F5F9;display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
+            <div style="flex:1">
+              <div style="font-weight:600;font-size:12.5px">${esc(it.name)}</div>
+              <div style="font-size:11px;color:var(--mut);margin-top:2px">${esc(it.desc)}</div>
+            </div>
+            <div class="action-cell no-print">
+              <button class="btn btn-outline btn-xs" onclick="editItem('${c.id}','${it.id}','${esc(it.name)}','${esc(it.desc)}')">✏️</button>
+              <button class="btn btn-danger btn-xs" onclick="deleteItem('${c.id}','${it.id}','${esc(it.name)}')">🗑️</button>
+            </div>
+          </div>
+        `).join('')}
+      `).join('')}
+      <div class="notice-green" style="margin-top:12px">💡 Kurikulum ini yang tampil di halaman Progres Latihan</div>
+    </div></div>`,
     profil:()=>`<div class="card"><div class="card-head"><div class="card-title">🏟️ Profil Club</div></div><div class="card-body"><div class="setting-row"><div><div class="lbl">Logo Club</div><div class="hint">PNG/JPG max 2MB</div></div><div style="display:flex;gap:8px;align-items:center"><div class="logo-preview" id="logoPreview">${s.clubLogo?`<img src="${s.clubLogo}">`:'<span style="font-size:22px">⚽</span>'}</div><input type="file" accept="image/*" onchange="uploadLogo(this)" style="padding:6px;border:1.5px solid var(--bdr);border-radius:8px;font-size:11px"></div></div><div class="setting-row"><div class="lbl">Nama Club</div><input id="set_clubname" value="${esc(s.clubName)}"></div><div class="setting-row"><div class="lbl">Alamat</div><input id="set_clubaddr" value="${esc(s.clubAddress)}"></div><div class="setting-row"><div class="lbl">No. HP</div><input id="set_clubphone" value="${esc(s.clubPhone)}"></div><div class="setting-row"><div class="lbl">Email</div><input id="set_clubemail" value="${esc(s.clubEmail)}"></div><div style="margin-top:14px;text-align:right"><button class="btn btn-primary btn-sm" onclick="saveSetProfil()">💾 Simpan</button></div></div></div>`,
     login:()=>`<div class="card"><div class="card-head"><div class="card-title">🖥️ Pengaturan Teks Halaman Login</div></div><div class="card-body"><div class="notice" style="margin-bottom:12px">Gunakan editor di bawah ini untuk mengubah teks di halaman depan (sebelum login). Anda bisa menebalkan huruf, mengubah ukuran, dan mengatur posisi (mirip Microsoft Word).</div><div class="editor-toolbar">${[['bold','<b>B</b>','Tebal'],['italic','<i>I</i>','Miring'],['underline','<u>U</u>','Garis Bawah'],['fontSize','A+','Besar','5'],['fontSize','A','Normal','3'],['fontSize','A-','Kecil','1'],['justifyLeft','⬅','Kiri'],['justifyCenter','↔','Tengah'],['justifyRight','➡','Kanan'],['insertUnorderedList','•','List']].map(([c,t,ti,v])=>`<button class="editor-btn" onclick="formatDoc('${c}'${v?`,'${v}'`:''})" title="${ti}">${t}</button>`).join('')}</div><div id="editorContent" class="editor-content" contenteditable="true">${s.loginHero||''}</div><div style="margin-top:14px;text-align:right"><button class="btn btn-primary btn-sm" onclick="saveLoginPage()">💾 Simpan Tampilan</button></div></div></div>`,
-    user:()=>`<div class="card"><div class="card-head"><div class="card-title">👤 Akun Admin & Pelatih</div></div><div class="table-scroll"><table><thead><tr><th>Username</th><th>Nama</th><th>Role</th><th>Password</th><th class="nosort">Aksi</th></tr></thead><tbody>${Object.entries(DB.admins).map(([k,a])=>`<tr><td><b>${esc(String(k).slice(0,8))}…</b></td><td>${esc(a.name)}</td><td><span class="pill pill-blue">${ROLE_LABELS[a.role]}</span></td><td>••••••••</td><td><button class="btn btn-outline btn-xs" onclick="alert('Reset password staf dilakukan di Supabase: Authentication -> Users -> pilih user -> Send password recovery / ubah password.')">🔑 Reset</button></td></tr>`).join('')}</tbody></table></div></div><div class="card"><div class="card-head"><div class="card-title">🎓 Akun Atlet</div></div><div class="table-scroll"><table><thead><tr><th>Nama (Username)</th><th>KU</th><th>Status</th><th>Approval</th><th class="nosort">Aksi</th></tr></thead><tbody>${DB.athletes.map(a=>`<tr><td><b>${esc(a.name)}</b></td><td>${a.ku}</td><td>${stPill(a.status)}</td><td>${a.approved?'<span class="pill pill-green">✓ Approved</span>':'<span class="pill pill-yellow">Pending</span>'}</td><td><div class="action-cell"><button class="btn btn-outline btn-xs" onclick="alert('Reset password atlet dilakukan di Supabase: Authentication -> Users (cari email atlet), atau atlet memakai fitur lupa password.')">🔑 Reset PW</button>${a.approved?`<button class="btn btn-danger btn-xs" onclick="toggleAthApp('${a.id}',false)">Nonaktif</button>`:`<button class="btn btn-primary btn-xs" onclick="toggleAthApp('${a.id}',true)">✓ Approve</button>`}</div></td></tr>`).join('')}</tbody></table></div></div>`,
+    // UPDATE HAK AKSES & USER
+    user:()=>`<div class="notice-green" style="margin-bottom:14px;line-height:1.6">
+      <b>⚙️ Pengaturan Hak Akses</b><br>
+      Centang menu yang boleh diakses oleh masing-masing role, lalu klik <b>Simpan</b>.
+    </div>
+    <div class="card">
+      <div class="card-head"><div class="card-title">🛡️ Pengaturan Menu per Role</div></div>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Halaman / Menu</th>
+              ${Object.keys(ROLE_LABELS).filter(r=>r!=='superadmin').map(r=>`<th style="text-align:center">${ROLE_LABELS[r]}</th>`).join('')}
+            </tr>
+          </thead>
+          <tbody>
+            ${Object.keys(PAGE_LABELS).map(p=>`
+              <tr>
+                <td><b>${PAGE_ICONS[p]} ${PAGE_LABELS[p]}</b></td>
+                ${Object.keys(ROLE_LABELS).filter(r=>r!=='superadmin').map(r=>`
+                  <td style="text-align:center">
+                    <input type="checkbox" data-role="${r}" data-page="${p}" ${(ROLE_ACCESS[r]||[]).includes(p)?'checked':''} ${r==='superadmin'?'disabled':''}>
+                  </td>
+                `).join('')}
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+      <div style="padding:14px 16px;text-align:right;border-top:1px solid var(--bdr)">
+        <button class="btn btn-primary btn-sm" onclick="saveAllPermissions()">💾 Simpan Perubahan Hak Akses</button>
+      </div>
+    </div>
+    <div class="card"><div class="card-head"><div class="card-title">👤 Akun Admin & Pelatih</div></div><div class="table-scroll"><table><thead><tr><th>ID (Singkat)</th><th>Nama</th><th>Role</th><th>Password</th><th class="nosort">Aksi</th></tr></thead><tbody>${Object.entries(DB.admins).map(([k,a])=>`<tr><td><b>${esc(String(k).slice(0,8))}…</b></td><td>${esc(a.name)}</td><td><span class="pill pill-blue">${ROLE_LABELS[a.role]}</span></td><td>••••••••</td><td><button class="btn btn-outline btn-xs" onclick="alert('Reset password staf dilakukan di Supabase: Authentication -> Users -> pilih user -> Send password recovery / ubah password.')">🔑 Reset</button></td></tr>`).join('')}</tbody></table></div></div>
+    <div class="card"><div class="card-head"><div class="card-title">🎓 Akun Atlet</div></div><div class="table-scroll"><table><thead><tr><th>Nama (Username)</th><th>KU</th><th>Status</th><th>Approval</th><th class="nosort">Aksi</th></tr></thead><tbody>${DB.athletes.map(a=>`<tr><td><b>${esc(a.name)}</b></td><td>${a.ku}</td><td>${stPill(a.status)}</td><td>${a.approved?'<span class="pill pill-green">✓ Approved</span>':'<span class="pill pill-yellow">Pending</span>'}</td><td><div class="action-cell"><button class="btn btn-outline btn-xs" onclick="alert('Reset password atlet dilakukan di Supabase: Authentication -> Users (cari email atlet), atau atlet memakai fitur lupa password.')">🔑 Reset PW</button>${a.approved?`<button class="btn btn-danger btn-xs" onclick="toggleAthApp('${a.id}',false)">Nonaktif</button>`:`<button class="btn btn-primary btn-xs" onclick="toggleAthApp('${a.id}',true)">✓ Approve</button>`}</div></td></tr>`).join('')}</tbody></table></div></div>`,
     log:()=>`<div class="card"><div class="card-head"><div class="card-title">📜 Ringkasan Data</div><button class="btn btn-danger btn-sm" onclick="alert('Reset data demo tidak tersedia pada mode database. Hapus data lewat Supabase bila perlu.')">🔄 Reset Semua Data</button></div><div class="card-body"><div class="log-list">${[['Atlet',`${DB.athletes.length} (${DB.athletes.filter(a=>a.approved).length} approved, ${DB.athletes.filter(a=>!a.approved).length} pending)`],['Pelatih',DB.coaches.length],['Sesi Latihan',DB.schedules.length],['Presensi',DB.attendance.length],['Pembayaran Lapangan',DB.fieldPayments.length],['Pembayaran Bulanan',DB.monthlyPayments.length],['Progres',DB.progress.length+' penilaian']].map(([k,v])=>`<div class="log-item"><div class="log-dot"></div><div><b>${k}</b>: ${v}</div></div>`).join('')}</div></div></div>`
   };
   $('page-setting').innerHTML=`<div class="tabs no-print">${tabs}</div>`+views[SET_TAB]();
@@ -868,6 +958,117 @@ async function deleteLocation(i){ if(await askConfirm(`Hapus lokasi "${DB.settin
 function saveSetProfil(){ Object.assign(DB.settings,{clubName:$('set_clubname').value,clubAddress:$('set_clubaddr').value,clubPhone:$('set_clubphone').value,clubEmail:$('set_clubemail').value}); saveDB(); applySettingsToUI(); alert('✅ Profil disimpan & UI diperbarui'); }
 function uploadLogo(inp){ const f=inp.files[0]; if(!f) return; if(f.size>2*1024*1024) return alert('Max 2MB'); const r=new FileReader(); r.onload=e=>{ DB.settings.clubLogo=e.target.result; saveDB(); applySettingsToUI(); renderSetting(); alert('✅ Logo tersimpan'); }; r.readAsDataURL(f); }
 async function toggleAthApp(id,val){ const a=getAthlete(id); if(!a||(!val&&!await askConfirm(`Nonaktifkan akun ${a.name}?`))) return; a.approved=val; saveDB(); renderSetting(); }
+
+// === FUNGSI SIMPAN HAK AKSES ===
+async function saveAllPermissions(){
+  const roles = Object.keys(ROLE_LABELS).filter(r => r !== 'superadmin');
+  let ok = true;
+  showLoading('Menyimpan hak akses...', 'Mohon tunggu');
+  
+  for (const role of roles) {
+    const checked = Array.from(document.querySelectorAll(`input[type="checkbox"][data-role="${role}"]:checked`)).map(cb => cb.dataset.page);
+    if (role === 'superadmin') continue;
+    
+    if (checked.length === 0) {
+      alert(`❌ Role "${ROLE_LABELS[role]}" harus memiliki minimal 1 menu.`);
+      hideLoading(); return;
+    }
+    
+    const res = await savePermissions(role, checked);
+    if (!res) ok = false;
+  }
+  
+  hideLoading();
+  if (ok) {
+    alert('✅ Hak akses berhasil disimpan.\nPerubahan akan diterapkan pada login berikutnya.');
+    if (CURRENT_ROLE !== 'superadmin') applyRoleAccess(CURRENT_ROLE);
+  }
+}
+
+// === CRUD KURIKULUM ===
+async function addCategory(){
+  const name = await askPrompt('Nama Kategori Baru:', 'Kategori Baru');
+  if(!name) return;
+  showLoading('Menyimpan...');
+  try{
+    const {data, error} = await sb.from('curriculum_categories').insert([{name, sort_order: 99}]).select().single();
+    if(error) throw error;
+    DB.curriculum.push({id:data.id, category:name, items:[]});
+    renderSetting(); alert('✅ Kategori ditambahkan');
+  }catch(e){ alert('❌ Gagal: '+e.message); }
+  finally{ hideLoading(); }
+}
+
+async function editCategory(catId, oldName){
+  const name = await askPrompt('Ubah Nama Kategori:', oldName);
+  if(!name || name === oldName) return;
+  showLoading('Menyimpan...');
+  try{
+    const {error} = await sb.from('curriculum_categories').update({name}).eq('id', catId);
+    if(error) throw error;
+    const cat = DB.curriculum.find(c=>c.id===catId);
+    if(cat) cat.category = name;
+    renderSetting(); alert('✅ Kategori diperbarui');
+  }catch(e){ alert('❌ Gagal: '+e.message); }
+  finally{ hideLoading(); }
+}
+
+async function deleteCategory(catId, name){
+  if(!await askConfirm(`Hapus kategori "${name}" beserta semua item di dalamnya?`)) return;
+  showLoading('Menghapus...');
+  try{
+    const {error} = await sb.from('curriculum_categories').delete().eq('id', catId);
+    if(error) throw error;
+    DB.curriculum = DB.curriculum.filter(c=>c.id!==catId);
+    renderSetting(); alert('✅ Kategori dihapus');
+  }catch(e){ alert('❌ Gagal: '+e.message); }
+  finally{ hideLoading(); }
+}
+
+async function addItem(catId){
+  const name = await askPrompt('Nama Item/Indikator Baru:', 'Item Baru');
+  if(!name) return;
+  const desc = await askPrompt('Deskripsi Singkat:', '-');
+  if(desc === null) return;
+  showLoading('Menyimpan...');
+  try{
+    const {data, error} = await sb.from('curriculum_items').insert([{category_id: catId, name, description: desc, sort_order: 99}]).select().single();
+    if(error) throw error;
+    const cat = DB.curriculum.find(c=>c.id===catId);
+    if(cat) cat.items.push({id:data.id, name, desc});
+    renderSetting(); alert('✅ Item ditambahkan');
+  }catch(e){ alert('❌ Gagal: '+e.message); }
+  finally{ hideLoading(); }
+}
+
+async function editItem(catId, itemId, oldName, oldDesc){
+  const name = await askPrompt('Ubah Nama Item:', oldName);
+  if(!name || name === oldName) return;
+  const desc = await askPrompt('Ubah Deskripsi:', oldDesc);
+  if(desc === null) return;
+  showLoading('Menyimpan...');
+  try{
+    const {error} = await sb.from('curriculum_items').update({name, description: desc}).eq('id', itemId);
+    if(error) throw error;
+    const cat = DB.curriculum.find(c=>c.id===catId);
+    if(cat){ const item = cat.items.find(i=>i.id===itemId); if(item){ item.name=name; item.desc=desc; } }
+    renderSetting(); alert('✅ Item diperbarui');
+  }catch(e){ alert('❌ Gagal: '+e.message); }
+  finally{ hideLoading(); }
+}
+
+async function deleteItem(catId, itemId, name){
+  if(!await askConfirm(`Hapus item "${name}"?`)) return;
+  showLoading('Menghapus...');
+  try{
+    const {error} = await sb.from('curriculum_items').delete().eq('id', itemId);
+    if(error) throw error;
+    const cat = DB.curriculum.find(c=>c.id===catId);
+    if(cat) cat.items = cat.items.filter(i=>i.id!==itemId);
+    renderSetting(); alert('✅ Item dihapus');
+  }catch(e){ alert('❌ Gagal: '+e.message); }
+  finally{ hideLoading(); }
+}
 
 // EXCEL & PRINT
 function exportExcel(type){
