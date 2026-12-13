@@ -269,10 +269,10 @@ td{padding:9px 11px;border-bottom:1px solid #F1F5F9;vertical-align:middle}tr:las
 
 <script>
 const $=id=>document.getElementById(id), MONTHS=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'], MS=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Ags','Sep','Okt','Nov','Des'];
-let ROLE_ACCESS={superadmin:['dashboard','database','presensi','progres','pembayaran','akunsiswa','setting'],coach:['progres'],fieldadmin:['presensi'],payadmin:['pembayaran'],athlete:['akunsiswa']};
+let ROLE_ACCESS={superadmin:['dashboard','kalender','database','presensi','progres','pembayaran','akunsiswa','setting'],coach:['kalender','progres'],fieldadmin:['kalender','presensi'],payadmin:['kalender','pembayaran'],athlete:['kalender','akunsiswa']};
 const ROLE_LABELS={superadmin:'Super Admin',coach:'Pelatih',fieldadmin:'Admin Lapangan',payadmin:'Admin Pembayaran',athlete:'Atlet'};
-const PAGE_LABELS={dashboard:'Dashboard',database:'Database',presensi:'Presensi',progres:'Progres Latihan',pembayaran:'Pembayaran',akunsiswa:'Akun Siswa',setting:'Setting'};
-const PAGE_ICONS={dashboard:'🏠',database:'👥',presensi:'✅',progres:'📈',pembayaran:'💰',akunsiswa:'🎓',setting:'⚙️'};
+const PAGE_LABELS={dashboard:'Dashboard',kalender:'Kalender Program',database:'Database',presensi:'Presensi',progres:'Progres Latihan',pembayaran:'Pembayaran',akunsiswa:'Akun Siswa',setting:'Setting'};
+const PAGE_ICONS={dashboard:'🏠',kalender:'📅',database:'👥',presensi:'✅',progres:'📈',pembayaran:'💰',akunsiswa:'🎓',setting:'⚙️'};
 
 // === HELPER LOADING ===
 function showLoading(txt='Memuat data...',sub='Mohon tunggu sebentar'){
@@ -313,7 +313,7 @@ function closeSidebar(){ $('sidebar').classList.remove('open'); $('sidebarOverla
 const SUPABASE_URL='https://thegfekkuatqvapdngtt.supabase.co', SUPABASE_ANON_KEY='sb_publishable_ndkiv8b_M6W-SvEqtHqgOg_WvSc888q';
 let sb=null, REAL_ROLE=null, SNAP={}, ITEM_BY_NAME={}, ITEM_BY_ID={};
 try{ sb=supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY); }catch(e){ console.error('Supabase init',e); }
-const emptyDB=()=>({admins:{},athletes:[],coaches:[],schedules:[],attendance:[],progress:[],fieldPayments:[],monthlyPayments:[],settings:{fieldPayment:10000,monthlyPayment:150000,cutoffDate:21,locations:[],defaultLocation:'',clubName:'FutsalClub App',clubAddress:'',clubPhone:'',clubEmail:'',clubLogo:'',loginHero:''},curriculum:[]});
+const emptyDB=()=>({admins:{},athletes:[],coaches:[],schedules:[],events:[],attendance:[],progress:[],fieldPayments:[],monthlyPayments:[],settings:{fieldPayment:10000,monthlyPayment:150000,cutoffDate:21,locations:[],defaultLocation:'',clubName:'FutsalClub App',clubAddress:'',clubPhone:'',clubEmail:'',clubLogo:'',loginHero:''},curriculum:[]});
 let DB=emptyDB();
 const t5=v=>v?String(v).slice(0,5):'';
 
@@ -327,6 +327,9 @@ const SYNC=[
   {t:'schedules',key:'schedules',roles:['superadmin'],conflict:'id',ord:['date','session_no','id'],
    row:s=>({id:s.id,pertemuan:s.pertemuan,session_no:s.sessionNo,date:s.date,start_time:s.startTime||'16:00',end_time:s.endTime||'17:30',location:s.location,status:s.status||'empty'}),
    from:r=>({id:r.id,month:r.month,year:r.year,pertemuan:r.pertemuan,sessionNo:r.session_no,date:r.date,startTime:t5(r.start_time),endTime:t5(r.end_time),location:r.location,status:r.status})},
+  {t:'events',key:'events',roles:['superadmin'],conflict:'id',ord:['date','id'],
+   row:e=>({id:e.id,title:e.title,date:e.date,end_date:e.endDate||null,location:e.location||null,description:e.description||null,type:e.type||'Event'}),
+   from:r=>({id:r.id,title:r.title,date:r.date,endDate:r.end_date,location:r.location||'',description:r.description||'',type:r.type})},
   {t:'attendance',key:'attendance',roles:['superadmin','fieldadmin','athlete'],conflict:'schedule_id,athlete_id',ord:['created_at','id'],
    row:a=>({id:a.id,schedule_id:a.scheduleId,athlete_id:a.athleteId,status:a.status||null,note:a.note||null,athlete_confirmed:a.athleteConfirmed||null}),
    from:r=>({id:r.id,scheduleId:r.schedule_id,athleteId:r.athlete_id,status:r.status||'',note:r.note||'',athleteConfirmed:r.athlete_confirmed||undefined})},
@@ -450,7 +453,7 @@ let CURRENT_USER=null, CURRENT_ROLE='superadmin', ACTIVE_PAGE='dashboard', FILTE
 let DB_TAB='atlet', JADWAL_MONTH='12', JADWAL_YEAR='2026', PRES_TAB='isi', PRES_MONTH='12', PRES_YEAR='2026', PRES_PERTEMUAN='', PRES_SESSION_ID='', PRES_ATHLETE_ID='';
 let PRES_FILTER={name:'',ku:'',status:''}, PRES_SORT={key:'name',dir:'asc'}, REKAP_FILTER={name:'',ku:''}, REKAP_SORT={key:'name',dir:'asc'};
 let PROG_ATHLETE_ID='', PROG_MONTH='12', PAY_TAB='lapangan', PAY_MONTH='12', PAY_EDIT_MODE=false, PAY_FILTER={name:''}, PAY_SORT={key:'name',dir:'asc'};
-let SET_TAB='nominal', AKUN_ATHLETE_ID='', importedData=null;
+let SET_TAB='nominal', AKUN_ATHLETE_ID='', importedData=null, CAL_MONTH='12', CAL_YEAR='2026';
 
 const uid=()=>window.crypto?.randomUUID?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16);});
 const generateAthleteId=()=>{ const n=new Date(), p=String(n.getFullYear()).slice(-2)+String(n.getMonth()+1).padStart(2,'0'); let m=0; DB.athletes.forEach(a=>{if(a.id?.length===7&&a.id.startsWith(p)) m=Math.max(m,parseInt(a.id.slice(4),10)||0);}); return p+String(m+1).padStart(3,'0'); };
@@ -551,7 +554,7 @@ function showPage(name){
   el.classList.add('active'); document.querySelector(`.nav-item[data-page="${name}"]`)?.classList.add('active'); document.querySelector(`.sheet-tab[data-page="${name}"]`)?.classList.add('active');
   $('pageLabel').textContent=PAGE_LABELS[name]||name; renderPage(name);
 }
-const renderers={dashboard:renderDashboard,database:renderDatabase,presensi:renderPresensi,progres:renderProgres,pembayaran:renderPembayaran,akunsiswa:renderAkunSiswa,setting:renderSetting};
+const renderers={dashboard:renderDashboard,kalender:renderKalender,database:renderDatabase,presensi:renderPresensi,progres:renderProgres,pembayaran:renderPembayaran,akunsiswa:renderAkunSiswa,setting:renderSetting};
 function renderPage(n){ try{ renderers[n]?.(); }catch(e){ console.error('[renderPage]',n,e); } }
 
 // Modals, Sort & Filter
@@ -586,559 +589,32 @@ function renderDashboard(){
 async function approveAthlete(id){ const a=getAthlete(id); if(a&&await askConfirm(`Setujui ${a.name}?`)){ a.approved=true; saveDB(); renderPage('dashboard'); } }
 async function rejectAthlete(id){ const a=getAthlete(id); if(a&&await askConfirm(`Tolak & hapus ${a.name}?`)){ DB.athletes=DB.athletes.filter(x=>x.id!==id); saveDB(); renderPage('dashboard'); } }
 
-// DATABASE
-const setDbTab=t=>{ DB_TAB=t; renderDatabase(); };
-function renderDatabase(){
-  const tabs=[['atlet','👥 Atlet'],['pelatih','🎯 Pelatih'],['jadwal','📅 Jadwal']].map(([k,l])=>`<div class="tab ${DB_TAB===k?'active':''}" onclick="setDbTab('${k}')">${l}</div>`).join('');
-  $('page-database').innerHTML=`<div class="tabs no-print">${tabs}</div>`+(DB_TAB==='atlet'?renderDbAtlet():DB_TAB==='pelatih'?renderDbPelatih():renderDbJadwal());
-}
-function renderDbAtlet(){
-  const f=FILTER_STATE.atlet||{}, data=sortFilterData('atlet',DB.athletes.filter(a=>a.approved));
-  return `<div class="toolbar no-print"><input placeholder="🔍 Cari nama..." oninput="setFilter('atlet','name',this.value)" value="${esc(f.name||'')}">
-    <select onchange="setFilter('atlet','ku',this.value)"><option value="">Semua KU</option>${kuOpts(f.ku)}</select>
-    <select onchange="setFilter('atlet','status',this.value)"><option value="">Semua Status</option><option${f.status==='Aktif'?' selected':''}>Aktif</option><option${f.status==='Off'?' selected':''}>Off</option></select>
-    <button class="btn btn-primary btn-sm" onclick="openAtletForm()">+ Input Manual</button><button class="btn btn-info btn-sm" onclick="openModal('modal-import')">📥 Import</button>
-    <button class="btn btn-outline btn-sm" onclick="exportExcel('atlet')">📤 Export</button><button class="btn btn-outline btn-sm" onclick="printPage()">🖨️ Print</button></div>
-    <div class="card"><div class="card-head"><div class="card-title">👥 Data Atlet</div><span class="badge badge-green">${data.length} atlet</span></div><div class="table-scroll"><table><thead><tr>
-    ${[['id','ID'],['name','Nama'],['gender','JK'],['ku','KU'],['joinDate','Tgl Gabung'],['parentPhone','HP Ortu'],['status','Status']].map(([k,l])=>`<th onclick="setSort('atlet','${k}')">${l}${sortInd('atlet',k)}</th>`).join('')}<th class="nosort no-print">Aksi</th></tr></thead><tbody>
-    ${data.length?data.map(a=>`<tr><td>${a.id}</td><td><b>${esc(a.name)}</b></td><td>${a.gender}</td><td><span class="pill pill-blue">${a.ku}</span></td><td>${fmtDate(a.joinDate)}</td><td>${esc(a.parentPhone||'-')}</td><td>${stPill(a.status)}</td><td class="no-print"><div class="action-cell"><button class="btn btn-outline btn-xs" onclick="openAtletForm('${a.id}')">Edit</button><button class="btn btn-danger btn-xs" onclick="deleteAtlet('${a.id}')">Hapus</button></div></td></tr>`).join(''):'<tr><td colspan="8"><div class="empty"><div class="em">📭</div><div>Tidak ada data</div></div></td></tr>'}</tbody></table></div></div>`;
-}
-function openAtletForm(id){
-  const a=id?getAthlete(id):{id:'',name:'',gender:'L',birthPlace:'',birthDate:'',school:'',parentPhone:'',address:'',status:'Aktif',joinDate:new Date().toISOString().slice(0,10)};
-  showFormModal(id?'Edit Atlet':'Input Manual Atlet',`<div class="form-grid">
-    <div class="field"><label>ID Atlet</label><input value="${id?a.id:'(Otomatis)'}" readonly style="background:#F1F5F9"></div>
-    <div class="field"><label>Nama Lengkap *</label><input id="f_atl_name" value="${esc(a.name)}"></div>
-    <div class="field"><label>JK *</label><select id="f_atl_gender"><option value="L"${a.gender==='L'?' selected':''}>Laki-laki</option><option value="P"${a.gender==='P'?' selected':''}>Perempuan</option></select></div>
-    <div class="field"><label>Tempat Lahir *</label><input id="f_atl_bp" value="${esc(a.birthPlace)}"></div>
-    <div class="field"><label>Tanggal Lahir *</label><input type="date" id="f_atl_bd" value="${a.birthDate||''}" onchange="$('f_atl_ku').value=calcKU(this.value)"></div>
-    <div class="field"><label>KU (otomatis)</label><input id="f_atl_ku" value="${a.ku||calcKU(a.birthDate)}" readonly style="background:#F1F5F9"></div>
-    <div class="field"><label>Tanggal Bergabung</label><input type="date" id="f_atl_join" value="${a.joinDate}"></div>
-    <div class="field"><label>Asal Sekolah</label><input id="f_atl_school" value="${esc(a.school||'')}"></div>
-    <div class="field"><label>HP Orang Tua *</label><input id="f_atl_phone" value="${esc(a.parentPhone||'')}"></div>
-    <div class="field"><label>Status</label><select id="f_atl_status"><option${a.status==='Aktif'?' selected':''}>Aktif</option><option${a.status==='Off'?' selected':''}>Off</option></select></div></div>
-    <div class="field"><label>Alamat</label><textarea id="f_atl_addr" rows="2">${esc(a.address||'')}</textarea></div>
-    <div class="notice" style="margin-top:8px">ℹ️ Atlet yang diinput manual / import tidak punya akun login. Atlet membuat akun sendiri lewat halaman Daftar.</div>`,
-    `<button class="btn btn-outline btn-sm" onclick="closeModal('modal-form')">Batal</button><button class="btn btn-primary btn-sm" onclick="saveAtletForm(${id?`'${id}'`:'null'})">💾 Simpan</button>`,true);
-}
-function saveAtletForm(id){
-  const name=$('f_atl_name').value.trim(), bd=$('f_atl_bd').value, phone=$('f_atl_phone').value.trim();
-  if(!name||!bd||!phone) return alert('Isi Nama, Tgl Lahir, HP Ortu');
-  const data={name,gender:$('f_atl_gender').value,birthPlace:$('f_atl_bp').value.trim(),birthDate:bd,ku:calcKU(bd),joinDate:$('f_atl_join').value,school:$('f_atl_school').value.trim(),parentPhone:phone,address:$('f_atl_addr').value.trim(),status:$('f_atl_status').value};
-  if(id) Object.assign(getAthlete(id),data);
-  else { if(DB.athletes.some(x=>x.name.toLowerCase()===name.toLowerCase())) return alert('Nama sudah ada'); DB.athletes.push({...data,id:generateAthleteId(),approved:true,createdAt:new Date().toISOString()}); }
-  saveDB(); closeModal('modal-form'); renderDatabase();
-}
-async function deleteAtlet(id){ const a=getAthlete(id); if(!a||!await askConfirm(`Hapus atlet "${a.name}"?\n\nSemua data terkait akan dihapus.`)) return; DB.athletes=DB.athletes.filter(x=>x.id!==id); ['attendance','fieldPayments','monthlyPayments','progress'].forEach(k=>DB[k]=DB[k].filter(x=>x.athleteId!==id)); saveDB(); renderDatabase(); }
-
-function renderDbPelatih(){
-  const data=sortFilterData('pelatih',DB.coaches);
-  return `<div class="toolbar no-print"><input placeholder="🔍 Cari pelatih..." oninput="setFilter('pelatih','name',this.value)" value="${esc(FILTER_STATE.pelatih?.name||'')}">
-    <button class="btn btn-primary btn-sm" onclick="openPelatihForm()">+ Input Manual</button><button class="btn btn-outline btn-sm" onclick="exportExcel('pelatih')">📤 Export</button><button class="btn btn-outline btn-sm" onclick="printPage()">🖨️ Print</button></div>
-    <div class="card"><div class="card-head"><div class="card-title">🎯 Data Pelatih</div><span class="badge badge-green">${data.length} pelatih</span></div><div class="table-scroll"><table><thead><tr>
-    ${[['name','Nama'],['phone','HP'],['specialization','Spesialisasi'],['status','Status']].map(([k,l])=>`<th onclick="setSort('pelatih','${k}')">${l}${sortInd('pelatih',k)}</th>`).join('')}<th class="nosort no-print">Aksi</th></tr></thead><tbody>
-    ${data.length?data.map(c=>`<tr><td><b>${esc(c.name)}</b></td><td>${esc(c.phone||'-')}</td><td>${esc(c.specialization||'-')}</td><td>${stPill(c.status)}</td><td class="no-print"><div class="action-cell"><button class="btn btn-outline btn-xs" onclick="openPelatihForm('${c.id}')">Edit</button><button class="btn btn-danger btn-xs" onclick="deletePelatih('${c.id}')">Hapus</button></div></td></tr>`).join(''):'<tr><td colspan="5"><div class="empty">Tidak ada data</div></td></tr>'}</tbody></table></div></div>`;
-}
-function openPelatihForm(id){
-  const c=id?getCoach(id):{name:'',phone:'',specialization:'',status:'Aktif'};
-  showFormModal(id?'Edit Pelatih':'Input Manual Pelatih',`<div class="form-grid">
-    <div class="field"><label>Nama Lengkap *</label><input id="f_pel_name" value="${esc(c.name)}"></div>
-    <div class="field"><label>No. HP</label><input id="f_pel_phone" value="${esc(c.phone||'')}"></div>
-    <div class="field"><label>Spesialisasi</label><input id="f_pel_spec" value="${esc(c.specialization||'')}"></div>
-    <div class="field"><label>Status</label><select id="f_pel_status"><option${c.status==='Aktif'?' selected':''}>Aktif</option><option${c.status==='Off'?' selected':''}>Off</option></select></div></div>`,
-    `<button class="btn btn-outline btn-sm" onclick="closeModal('modal-form')">Batal</button><button class="btn btn-primary btn-sm" onclick="savePelatihForm(${id?`'${id}'`:'null'})">💾 Simpan</button>`);
-}
-function savePelatihForm(id){
-  const name=$('f_pel_name').value.trim(); if(!name) return alert('Nama wajib');
-  const d={name,phone:$('f_pel_phone').value.trim(),specialization:$('f_pel_spec').value.trim(),status:$('f_pel_status').value};
-  if(id) Object.assign(getCoach(id),d); else DB.coaches.push({...d,id:uid()});
-  saveDB(); closeModal('modal-form'); renderDatabase();
-}
-async function deletePelatih(id){ const c=getCoach(id); if(c&&await askConfirm(`Hapus ${c.name}?`)){ DB.coaches=DB.coaches.filter(x=>x.id!==id); saveDB(); renderDatabase(); } }
-
-const setJadwalFilter=(f,v)=>{ if(f==='month') JADWAL_MONTH=v; else JADWAL_YEAR=v; renderDatabase(); };
-function renderDbJadwal(){
-  const flt=DB.schedules.filter(s=>String(s.month)===String(JADWAL_MONTH)&&String(s.year)===String(JADWAL_YEAR)).sort((a,b)=>a.pertemuan-b.pertemuan||a.sessionNo-b.sessionNo);
-  const yOpts=[2024,2025,2026,2027].map(y=>`<option value="${y}"${String(JADWAL_YEAR)===String(y)?' selected':''}>${y}</option>`).join('');
-  return `<div class="toolbar no-print" style="justify-content:space-between"><div style="display:flex;gap:7px"><select onchange="setJadwalFilter('month',this.value)">${mOpts(JADWAL_MONTH)}</select><select onchange="setJadwalFilter('year',this.value)">${yOpts}</select></div>
-    <div style="display:flex;gap:6px"><button class="btn btn-primary btn-sm" onclick="openJadwalForm()">+ Input Sesi</button><button class="btn btn-outline btn-sm" onclick="printPage()">🖨️ Print</button></div></div>
-    <div class="card"><div class="card-head"><div class="card-title">📅 Jadwal ${monthName(+JADWAL_MONTH)} ${JADWAL_YEAR}</div><span class="badge badge-green">${flt.length} sesi</span></div><div class="table-scroll"><table><thead><tr><th>Pertemuan ke-</th><th>Sesi</th><th>Tanggal</th><th>Jam</th><th>Lokasi</th><th>Presensi</th><th class="nosort no-print">Aksi</th></tr></thead><tbody>
-    ${flt.length?flt.map(s=>{ const att=DB.attendance.filter(a=>a.scheduleId===s.id), pr=att.filter(a=>a.status==='hadir').length; return `<tr><td><b>Pertemuan ${s.pertemuan}</b></td><td>Sesi ${s.sessionNo}</td><td>${fmtDate(s.date)}</td><td>${s.startTime}-${s.endTime}</td><td>${esc(s.location)}</td><td>${att.length?`<span class="pill pill-green">${pr} hadir</span>`:'<span class="pill pill-yellow">Belum diisi</span>'}</td><td class="no-print"><div class="action-cell"><button class="btn btn-outline btn-xs" onclick="openJadwalForm('${s.id}')">Edit</button><button class="btn btn-danger btn-xs" onclick="deleteJadwal('${s.id}')">Hapus</button></div></td></tr>`; }).join(''):'<tr><td colspan="7"><div class="empty"><div class="em">📅</div><div>Belum ada sesi</div></div></td></tr>'}</tbody></table></div></div>`;
-}
-function openJadwalForm(id){
-  const s=id?getSchedule(id):{pertemuan:1,sessionNo:1,date:'',startTime:'16:00',endTime:'17:30',location:DB.settings.defaultLocation};
-  showFormModal(id?'Edit Sesi':'Input Sesi Baru',`<div class="form-grid">
-    <div class="field"><label>Pertemuan ke- *</label><select id="f_jdw_pertemuan">${Array.from({length:12},(_,i)=>`<option value="${i+1}"${s.pertemuan==i+1?' selected':''}>Pertemuan ${i+1}</option>`).join('')}</select></div>
-    <div class="field"><label>Sesi ke- *</label><select id="f_jdw_no">${[1,2,3,4].map(i=>`<option value="${i}"${s.sessionNo==i?' selected':''}>Sesi ${i}</option>`).join('')}</select></div>
-    <div class="field"><label>Tanggal *</label><input type="date" id="f_jdw_date" value="${s.date||''}"></div>
-    <div class="field"><label>Lokasi *</label><select id="f_jdw_loc">${DB.settings.locations.map(l=>`<option${s.location===l?' selected':''}>${esc(l)}</option>`).join('')}</select></div>
-    <div class="field"><label>Jam Mulai</label><input type="time" id="f_jdw_st" value="${s.startTime||'16:00'}"></div>
-    <div class="field"><label>Jam Selesai</label><input type="time" id="f_jdw_et" value="${s.endTime||'17:30'}"></div></div>`,
-    `<button class="btn btn-outline btn-sm" onclick="closeModal('modal-form')">Batal</button><button class="btn btn-primary btn-sm" onclick="saveJadwalForm(${id?`'${id}'`:'null'})">💾 Simpan</button>`);
-}
-function saveJadwalForm(id){
-  const pertemuan=+$('f_jdw_pertemuan').value, sessionNo=+$('f_jdw_no').value, date=$('f_jdw_date').value, location=$('f_jdw_loc').value;
-  if(!pertemuan||!sessionNo||!date||!location) return alert('Isi pertemuan, sesi, tanggal, lokasi');
-  const dt=new Date(date), d={pertemuan,sessionNo,date,startTime:$('f_jdw_st').value,endTime:$('f_jdw_et').value,location,month:dt.getMonth()+1,year:dt.getFullYear(),status:'empty'};
-  if(id) Object.assign(getSchedule(id),d); else DB.schedules.push({...d,id:uid()});
-  saveDB(); closeModal('modal-form'); renderDatabase();
-}
-async function deleteJadwal(id){ const s=getSchedule(id); if(!s||!await askConfirm(`Hapus Pertemuan ${s.pertemuan} Sesi ${s.sessionNo} (${fmtDate(s.date)})?`)) return; DB.schedules=DB.schedules.filter(x=>x.id!==id); DB.attendance=DB.attendance.filter(x=>x.scheduleId!==id); DB.fieldPayments=DB.fieldPayments.filter(x=>x.scheduleId!==id); saveDB(); renderDatabase(); }
-
-// PRESENSI
-const setPresTab=t=>{ PRES_TAB=t; renderPresensi(); }, setPresMonth=m=>{ PRES_MONTH=m; PRES_PERTEMUAN=PRES_SESSION_ID=''; renderPresensi(); };
-const setPresPertemuan=p=>{ PRES_PERTEMUAN=p; PRES_SESSION_ID=''; renderPresensi(); }, setPresSession=id=>{ PRES_SESSION_ID=id; renderPresensi(); }, setPresAthlete=id=>{ PRES_ATHLETE_ID=id; renderPresensi(); };
-const setPresFilter=(f,v)=>{ PRES_FILTER[f]=v; renderPresensi(); }, setPresSort=f=>{ PRES_SORT={key:f,dir:PRES_SORT.key===f&&PRES_SORT.dir==='asc'?'desc':'asc'}; renderPresensi(); };
-const setRekapFilter=(f,v)=>{ REKAP_FILTER[f]=v; renderPresensi(); }, setRekapSort=f=>{ REKAP_SORT={key:f,dir:REKAP_SORT.key===f&&REKAP_SORT.dir==='asc'?'desc':'asc'}; renderPresensi(); };
-const ind=(o,f)=>o.key===f?(o.dir==='asc'?' ▲':' ▼'):'';
-function renderPresensi(){
-  const tabs=[['isi','✍️ Isi Presensi'],['rekap','📊 Rekap'],['peratlet','👤 Per Atlet']].map(([k,l])=>`<div class="tab ${PRES_TAB===k?'active':''}" onclick="setPresTab('${k}')">${l}</div>`).join('');
-  $('page-presensi').innerHTML=`<div class="tabs no-print">${tabs}</div>`+(PRES_TAB==='isi'?renderPresensiIsi():PRES_TAB==='rekap'?renderPresensiRekap():renderPresensiPerAtlet());
-}
-function renderPresensiIsi(){
-  const sessions=DB.schedules.filter(s=>String(s.month)===String(PRES_MONTH)&&String(s.year)===String(PRES_YEAR)).sort((a,b)=>a.pertemuan-b.pertemuan||a.sessionNo-b.sessionNo);
-  const uniqP=[...new Set(sessions.map(s=>s.pertemuan))].sort((a,b)=>a-b), fltS=sessions.filter(s=>String(s.pertemuan)===String(PRES_PERTEMUAN));
-  let h=`<div class="toolbar no-print"><select onchange="setPresMonth(this.value)">${mOpts(PRES_MONTH,' '+PRES_YEAR)}</select>
-    <select onchange="setPresPertemuan(this.value)"><option value="">— Pilih Pertemuan —</option>${uniqP.map(p=>`<option value="${p}"${String(PRES_PERTEMUAN)===String(p)?' selected':''}>Pertemuan ${p}</option>`).join('')}</select>
-    <select onchange="setPresSession(this.value)"><option value="">— Pilih Sesi —</option>${fltS.map(s=>`<option value="${s.id}"${PRES_SESSION_ID===s.id?' selected':''}>Sesi ${s.sessionNo} · ${fmtDate(s.date)} · ${esc(s.location)}</option>`).join('')}</select>
-    <button class="btn btn-outline btn-sm" onclick="printPage()">🖨️ Print</button></div>`;
-  const ses=PRES_SESSION_ID&&getSchedule(PRES_SESSION_ID);
-  if(!ses) return h+`<div class="card"><div class="card-body"><div class="empty"><div class="em">📅</div><div>${PRES_SESSION_ID?'Sesi tidak ditemukan':'Pilih Bulan, Pertemuan, dan Sesi'}</div></div></div></div>`;
-  const all=DB.athletes.filter(a=>a.approved&&a.status==='Aktif'), cnt={hadir:0,izin:0,alpa:0,belum:0};
-  all.forEach(a=>{ const r=DB.attendance.find(x=>x.scheduleId===PRES_SESSION_ID&&x.athleteId===a.id); cnt[r?.status||'belum']++; });
-  let ath=all.filter(a=>(!PRES_FILTER.name||a.name.toLowerCase().includes(PRES_FILTER.name.toLowerCase()))&&(!PRES_FILTER.ku||a.ku===PRES_FILTER.ku)&&(!PRES_FILTER.status||(DB.attendance.find(x=>x.scheduleId===PRES_SESSION_ID&&x.athleteId===a.id)?.status||'belum')===PRES_FILTER.status));
-  if(PRES_SORT.key) ath.sort((a,b)=>PRES_SORT.dir==='asc'?String(a[PRES_SORT.key]||'').localeCompare(String(b[PRES_SORT.key]||'')):String(b[PRES_SORT.key]||'').localeCompare(String(a[PRES_SORT.key]||'')));
-  return h+`<div class="summary-row no-print">
-    <div class="summary-item" style="background:#D1FAE5;border-color:#A7F3D0"><div class="sum-val" style="color:#065F46">${cnt.hadir}</div><div class="sum-lbl" style="color:#065F46">Hadir</div></div>
-    <div class="summary-item" style="background:#FEF3C7;border-color:#FDE68A"><div class="sum-val" style="color:#92400E">${cnt.izin}</div><div class="sum-lbl" style="color:#92400E">Izin</div></div>
-    <div class="summary-item" style="background:#FEE2E2;border-color:#FECACA"><div class="sum-val" style="color:#991B1B">${cnt.alpa}</div><div class="sum-lbl" style="color:#991B1B">Alpa</div></div>
-    <div class="summary-item" style="background:#F1F5F9"><div class="sum-val" style="color:#334155">${cnt.belum}</div><div class="sum-lbl" style="color:#334155">Belum</div></div></div>
-    <div class="toolbar no-print"><input placeholder="🔍 Cari nama..." oninput="setPresFilter('name',this.value)" value="${esc(PRES_FILTER.name)}">
-    <select onchange="setPresFilter('ku',this.value)"><option value="">Semua KU</option>${kuOpts(PRES_FILTER.ku)}</select>
-    <select onchange="setPresFilter('status',this.value)"><option value="">Semua Status</option>${[['hadir','Hadir'],['izin','Izin'],['alpa','Alpa'],['belum','Belum Diisi']].map(([k,l])=>`<option value="${k}"${PRES_FILTER.status===k?' selected':''}>${l}</option>`).join('')}</select>
-    <button class="btn btn-warning btn-sm" onclick="resetPilihanPresensi()">↺ Reset Pilihan</button><button class="btn btn-outline btn-sm" onclick="markAllHadir()">✓ Semua Hadir</button></div>
-    <div class="card"><div class="card-head"><div><div class="card-title">Pertemuan ${ses.pertemuan} · Sesi ${ses.sessionNo} · ${fmtDate(ses.date)}</div><div style="color:var(--mut);font-size:11px;margin-top:1px">📍 ${esc(ses.location)} · 🕐 ${ses.startTime}-${ses.endTime}</div></div></div><div class="table-scroll"><table><thead><tr>
-    <th onclick="setPresSort('name')">Nama${ind(PRES_SORT,'name')}</th><th onclick="setPresSort('ku')">KU${ind(PRES_SORT,'ku')}</th>
-    <th class="nosort no-print">Hadir</th><th class="nosort no-print">Izin</th><th class="nosort no-print">Alpa</th><th class="nosort print-only">Status</th><th class="nosort">Konfirmasi</th><th class="nosort">Catatan</th></tr></thead><tbody>
-    ${ath.length?ath.map(a=>{ const r=DB.attendance.find(x=>x.scheduleId===PRES_SESSION_ID&&x.athleteId===a.id), st=r?.status||'', nt=r?.note||'', cf=r?.athleteConfirmed||''; return `<tr><td><b>${esc(a.name)}</b></td><td>${a.ku}</td>${['hadir','izin','alpa'].map(k=>`<td class="no-print"><input type="radio" name="att_${a.id}" ${st===k?'checked':''} onchange="setAttendance('${a.id}','${k}')"></td>`).join('')}<td class="print-only">${{hadir:'Hadir',izin:'Izin',alpa:'Alpa'}[st]||'-'}</td><td>${cf?`<span class="pill pill-blue">✓ ${cf}</span>`:'<span class="pill pill-gray">-</span>'}</td><td><input class="no-print" style="padding:4px 7px;border:1px solid var(--bdr);border-radius:5px;width:130px;font-size:11px" placeholder="—" value="${esc(nt)}" onchange="setAttendanceNote('${a.id}',this.value)"><span class="print-only">${esc(nt)}</span></td></tr>`; }).join(''):'<tr><td colspan="7"><div class="empty">Tidak ada atlet sesuai filter</div></td></tr>'}</tbody></table></div></div>`;
-}
-function setAttendance(athId,status){
-  let r=DB.attendance.find(x=>x.scheduleId===PRES_SESSION_ID&&x.athleteId===athId);
-  if(r) r.status=status; else DB.attendance.push({id:uid(),scheduleId:PRES_SESSION_ID,athleteId:athId,status,note:''});
-  if(status==='hadir'){ if(!DB.fieldPayments.find(p=>p.athleteId===athId&&p.scheduleId===PRES_SESSION_ID)) DB.fieldPayments.push({id:uid(),athleteId:athId,scheduleId:PRES_SESSION_ID,amount:DB.settings.fieldPayment,status:'belum',paidAt:null}); }
-  else DB.fieldPayments=DB.fieldPayments.filter(p=>!(p.athleteId===athId&&p.scheduleId===PRES_SESSION_ID));
-  saveDB(); renderPresensi();
-}
-function setAttendanceNote(athId,note){ const r=DB.attendance.find(x=>x.scheduleId===PRES_SESSION_ID&&x.athleteId===athId); if(r){ r.note=note; saveDB(); } }
-async function markAllHadir(){
-  if(!await askConfirm('Tandai semua atlet HADIR?')) return;
-  DB.athletes.filter(a=>a.approved&&a.status==='Aktif').forEach(a=>{
-    const r=DB.attendance.find(x=>x.scheduleId===PRES_SESSION_ID&&x.athleteId===a.id);
-    if(r) r.status='hadir'; else DB.attendance.push({id:uid(),scheduleId:PRES_SESSION_ID,athleteId:a.id,status:'hadir',note:''});
-    if(!DB.fieldPayments.find(p=>p.athleteId===a.id&&p.scheduleId===PRES_SESSION_ID)) DB.fieldPayments.push({id:uid(),athleteId:a.id,scheduleId:PRES_SESSION_ID,amount:DB.settings.fieldPayment,status:'belum',paidAt:null});
+// KALENDER PROGRAM
+const setCalMonth=m=>{ CAL_MONTH=m; renderKalender(); };
+function renderKalender(){
+  const events = DB.events.filter(e => {
+    const d = new Date(e.date);
+    return String(d.getMonth()+1) === String(CAL_MONTH) && String(d.getFullYear()) === String(CAL_YEAR);
   });
-  saveDB(); renderPresensi();
-}
-async function resetPilihanPresensi(){ if(!await askConfirm('Reset semua pilihan kehadiran untuk sesi ini?\n(Presensi & Tagihan yang sudah ada akan dihapus)')) return; DB.attendance=DB.attendance.filter(a=>a.scheduleId!==PRES_SESSION_ID); DB.fieldPayments=DB.fieldPayments.filter(p=>p.scheduleId!==PRES_SESSION_ID); saveDB(); renderPresensi(); }
-function renderPresensiRekap(){
-  const sessions=DB.schedules.filter(s=>String(s.month)===String(PRES_MONTH)&&String(s.year)===String(PRES_YEAR)).sort((a,b)=>a.pertemuan-b.pertemuan||a.sessionNo-b.sessionNo);
-  let ath=DB.athletes.filter(a=>a.approved&&(!REKAP_FILTER.name||a.name.toLowerCase().includes(REKAP_FILTER.name.toLowerCase()))&&(!REKAP_FILTER.ku||a.ku===REKAP_FILTER.ku));
-  if(REKAP_SORT.key) ath.sort((a,b)=>REKAP_SORT.dir==='asc'?String(a[REKAP_SORT.key]||'').localeCompare(String(b[REKAP_SORT.key]||'')):String(b[REKAP_SORT.key]||'').localeCompare(String(a[REKAP_SORT.key]||'')));
-  return `<div class="toolbar no-print"><select onchange="setPresMonth(this.value)">${mOpts(PRES_MONTH,' '+PRES_YEAR)}</select>
-    <input placeholder="🔍 Cari nama..." oninput="setRekapFilter('name',this.value)" value="${esc(REKAP_FILTER.name)}">
-    <select onchange="setRekapFilter('ku',this.value)"><option value="">Semua KU</option>${kuOpts(REKAP_FILTER.ku)}</select>
-    <button class="btn btn-outline btn-sm" onclick="exportExcel('presensi')">📤 Export Excel</button><button class="btn btn-outline btn-sm" onclick="printPage()">🖨️ Print</button></div>
-    <div class="card"><div class="card-head"><div class="card-title">📊 Rekap Presensi ${monthName(+PRES_MONTH)} ${PRES_YEAR}</div><span class="badge badge-green">${sessions.length} sesi</span></div><div class="table-scroll"><table><thead><tr>
-    <th onclick="setRekapSort('name')">Nama${ind(REKAP_SORT,'name')}</th><th onclick="setRekapSort('ku')">KU${ind(REKAP_SORT,'ku')}</th>
-    ${sessions.map(s=>`<th>P${s.pertemuan} S${s.sessionNo}<br><span style="font-size:9.5px;font-weight:500">${fmtDateShort(s.date)}</span></th>`).join('')}<th>Hadir</th><th>Izin</th><th>Alpa</th></tr></thead><tbody>
-    ${ath.length?ath.map(a=>{ let h=0,i=0,al=0; const cells=sessions.map(s=>{ const st=DB.attendance.find(x=>x.scheduleId===s.id&&x.athleteId===a.id)?.status; if(st==='hadir'){h++;return '<td style="text-align:center;color:var(--pri);font-weight:800">✓</td>';} if(st==='izin'){i++;return '<td style="text-align:center;color:#F59E0B;font-weight:700">I</td>';} if(st==='alpa'){al++;return '<td style="text-align:center;color:#EF4444;font-weight:700">A</td>';} return '<td style="text-align:center;color:#CBD5E1">–</td>'; }).join(''); return `<tr><td><b>${esc(a.name)}</b></td><td>${a.ku}</td>${cells}<td><b>${h}</b></td><td>${i}</td><td>${al}</td></tr>`; }).join(''):`<tr><td colspan="${sessions.length+5}"><div class="empty">Tidak ada data</div></td></tr>`}</tbody></table></div></div>`;
-}
-function renderPresensiPerAtlet(){
-  const aths=DB.athletes.filter(a=>a.approved); if(!PRES_ATHLETE_ID&&aths.length) PRES_ATHLETE_ID=aths[0].id;
-  const tb=`<div class="toolbar no-print"><select onchange="setPresAthlete(this.value)">${aths.map(a=>`<option value="${a.id}"${PRES_ATHLETE_ID===a.id?' selected':''}>${esc(a.name)}</option>`).join('')}</select><select onchange="setPresMonth(this.value)">${mOpts(PRES_MONTH,' '+PRES_YEAR)}</select><button class="btn btn-outline btn-sm" onclick="printPage()">🖨️ Print</button></div>`;
-  const ath=getAthlete(PRES_ATHLETE_ID); if(!ath) return tb+'<div class="card"><div class="card-body"><div class="empty">Pilih atlet</div></div></div>';
-  const sessions=DB.schedules.filter(s=>String(s.month)===String(PRES_MONTH)&&String(s.year)===String(PRES_YEAR)).sort((a,b)=>a.pertemuan-b.pertemuan||a.sessionNo-b.sessionNo);
-  let h=0,i=0,al=0;
-  const rows=sessions.map(s=>{ const r=DB.attendance.find(x=>x.scheduleId===s.id&&x.athleteId===ath.id), st=r?.status||'-'; if(st==='hadir')h++; else if(st==='izin')i++; else if(st==='alpa')al++; const pill={hadir:'<span class="pill pill-green">Hadir</span>',izin:'<span class="pill pill-yellow">Izin</span>',alpa:'<span class="pill pill-red">Alpa</span>'}[st]||'<span class="pill pill-gray">-</span>'; return `<tr><td>P${s.pertemuan} S${s.sessionNo}</td><td>${fmtDate(s.date)}</td><td>${esc(s.location)}</td><td>${pill}</td><td>${r?.athleteConfirmed?`<span class="pill pill-blue">✓ ${r.athleteConfirmed}</span>`:'<span class="pill pill-gray">-</span>'}</td><td>${esc(r?.note||'-')}</td></tr>`; }).join('');
-  return tb+`<div class="card"><div class="card-head"><div class="card-title">👤 Riwayat — ${esc(ath.name)}</div></div><div class="card-body">
-    <div class="info-grid" style="margin-bottom:14px"><div class="info-item"><div class="lbl">KU</div><div class="val">${ath.ku}</div></div><div class="info-item"><div class="lbl">Sekolah</div><div class="val">${esc(ath.school||'-')}</div></div><div class="info-item"><div class="lbl">HP Ortu</div><div class="val">${esc(ath.parentPhone||'-')}</div></div><div class="info-item"><div class="lbl">Status</div><div class="val">${stPill(ath.status)}</div></div></div>
-    <table><thead><tr><th>Pertemuan/Sesi</th><th>Tanggal</th><th>Lokasi</th><th>Status</th><th>Konfirmasi</th><th>Catatan</th></tr></thead><tbody>${rows}</tbody></table>
-    <div class="info-grid" style="margin-top:14px;padding-top:14px;border-top:1px solid var(--bdr)"><div class="info-item"><div class="lbl">Total Hadir</div><div class="val" style="color:var(--pri)">${h}</div></div><div class="info-item"><div class="lbl">Total Izin</div><div class="val">${i}</div></div><div class="info-item"><div class="lbl">Total Alpa</div><div class="val" style="color:var(--dgr)">${al}</div></div></div></div></div>`;
-}
+  const schedules = DB.schedules.filter(s => String(s.month) === String(CAL_MONTH) && String(s.year) === String(CAL_YEAR));
 
-// PROGRES
-const setProgAthlete=id=>{ PROG_ATHLETE_ID=id; renderProgres(); }, setProgMonth=m=>{ PROG_MONTH=m; renderProgres(); };
-function renderProgres(){
-  const aths=DB.athletes.filter(a=>a.approved); if(!PROG_ATHLETE_ID&&aths.length) PROG_ATHLETE_ID=aths[0].id;
-  if(CURRENT_ROLE==='athlete'&&CURRENT_USER?.id) PROG_ATHLETE_ID=CURRENT_USER.id;
-  const canEdit=CURRENT_ROLE!=='athlete', tb=`<div class="toolbar no-print">${canEdit?`<select onchange="setProgAthlete(this.value)">${aths.map(a=>`<option value="${a.id}"${PROG_ATHLETE_ID===a.id?' selected':''}>${esc(a.name)}</option>`).join('')}</select>`:''}<select onchange="setProgMonth(this.value)">${mOpts(PROG_MONTH,' 2026')}</select>${canEdit?'<button class="btn btn-outline btn-sm" onclick="exportExcel(\'progres\')">📤 Export</button>':''}<button class="btn btn-outline btn-sm" onclick="printPage()">🖨️ Print</button></div>`;
-  const ath=getAthlete(PROG_ATHLETE_ID); if(!ath){ $('page-progres').innerHTML=tb+'<div class="card"><div class="card-body"><div class="empty">Pilih atlet</div></div></div>'; return; }
-  const body=DB.curriculum.map(cat=>`<div style="background:#F8FAFC;padding:9px 13px;border-radius:9px;margin:12px 0 8px;font-size:11.5px"><b>${esc(cat.category)}</b></div>`+cat.items.map(it=>{
-    const rec=DB.progress.find(p=>p.athleteId===PROG_ATHLETE_ID&&p.item===it.name&&String(p.month)===String(PROG_MONTH)), sc=rec?.score||'Belum Dinilai', nt=rec?.note||'', qn=it.name.replace(/'/g,"\\'");
-    const sp={'Sangat Baik':'pill-green','Baik':'pill-green','Cukup':'pill-yellow','Perlu Latihan':'pill-red'}[sc]||'pill-gray';
-    return `<div style="padding:10px 0;border-bottom:1px solid #F1F5F9"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:6px"><div style="flex:1"><div style="font-weight:600;font-size:12.5px">${esc(it.name)}</div><div style="font-size:10.5px;color:var(--mut);margin-top:2px">${esc(it.desc)}</div></div><div style="display:flex;gap:6px;align-items:center;flex-shrink:0"><span class="pill ${sp}">${sc}</span>${canEdit?`<select class="no-print" style="padding:6px 9px;border:1.5px solid var(--bdr);border-radius:7px;font-size:11.5px" onchange="updateProg('${qn}','score',this.value)">${['Belum Dinilai','Sangat Baik','Baik','Cukup','Perlu Latihan'].map(o=>`<option${sc===o?' selected':''}>${o}</option>`).join('')}</select>`:''}</div></div>${canEdit?`<input class="no-print" placeholder="Catatan pelatih..." value="${esc(nt)}" onchange="updateProg('${qn}','note',this.value)" style="width:100%;padding:6px 10px;border:1px solid var(--bdr);border-radius:7px;font-size:11.5px">`:''}${nt?`<div style="font-size:11px;color:var(--mut);font-style:italic;margin-top:4px">💬 ${esc(nt)}</div>`:''}</div>`;
-  }).join('')).join('');
-  $('page-progres').innerHTML=tb+`<div class="card"><div class="card-head"><div class="card-title">📈 Progres — ${esc(ath.name)}</div><span class="badge badge-green">${DB.curriculum.reduce((s,c)=>s+c.items.length,0)} item</span></div><div class="card-body">${body}</div></div>`;
-}
-function updateProg(item,field,val){
-  let rec=DB.progress.find(p=>p.athleteId===PROG_ATHLETE_ID&&p.item===item&&String(p.month)===String(PROG_MONTH));
-  if(!rec){ rec={id:uid(),athleteId:PROG_ATHLETE_ID,item,month:PROG_MONTH,year:2026,score:'Belum Dinilai',note:'',coachId:CURRENT_USER?.id||'c1'}; DB.progress.push(rec); }
-  rec[field]=val; rec.updatedAt=new Date().toISOString(); saveDB();
-}
+  const allItems = [
+    ...events.map(e => ({...e, isEvent:true, type:'Event'})),
+    ...schedules.map(s => ({...s, isEvent:false, type:'Latihan', title:`Latihan P${s.pertemuan} S${s.sessionNo}`, date:s.date, location:s.location}))
+  ].sort((a,b) => new Date(a.date) - new Date(b.date));
 
-// PEMBAYARAN
-const setPayTab=t=>{ PAY_TAB=t; PAY_EDIT_MODE=false; renderPembayaran(); }, setPayMonth=m=>{ PAY_MONTH=m; renderPembayaran(); }, setEditMode=v=>{ PAY_EDIT_MODE=v; renderPembayaran(); };
-const setPayFilter=(f,v)=>{ PAY_FILTER[f]=v; renderPembayaran(); }, setPaySort=f=>{ PAY_SORT={key:f,dir:PAY_SORT.key===f&&PAY_SORT.dir==='asc'?'desc':'asc'}; renderPembayaran(); };
-function ensureMonthlyPayments(){
-  DB.athletes.filter(a=>a.approved&&a.status==='Aktif').forEach(a=>{ if(!DB.monthlyPayments.find(p=>p.athleteId===a.id&&String(p.month)===String(PAY_MONTH)&&p.year==2026)) DB.monthlyPayments.push({id:uid(),athleteId:a.id,month:+PAY_MONTH,year:2026,amount:DB.settings.monthlyPayment,status:'belum',paidAt:null}); });
-  saveDB();
-}
-function renderPembayaran(){
-  ensureMonthlyPayments();
-  const tabs=[['lapangan','💰 Lapangan'],['bulanan','📅 Bulanan'],['rekap','📊 Rekap']].map(([k,l])=>`<div class="tab ${PAY_TAB===k?'active':''}" onclick="setPayTab('${k}')">${l}</div>`).join('');
-  $('page-pembayaran').innerHTML=`<div class="tabs no-print">${tabs}</div>`+(PAY_TAB==='lapangan'?renderPayLapangan():PAY_TAB==='bulanan'?renderPayBulanan():renderPayRekap());
-}
-function renderPayLapangan(){
-  const sessions=DB.schedules.filter(s=>String(s.month)===String(PAY_MONTH)&&s.year==2026).sort((a,b)=>a.pertemuan-b.pertemuan||a.sessionNo-b.sessionNo);
-  let grand=0, totL=0;
-  const repRows=sessions.map(s=>{ const h=DB.attendance.filter(a=>a.scheduleId===s.id&&a.status==='hadir').length, l=DB.fieldPayments.filter(p=>p.scheduleId===s.id&&p.status==='lunas'), amt=l.reduce((a,b)=>a+b.amount,0); grand+=amt; totL+=l.length; return `<tr><td>P${s.pertemuan} S${s.sessionNo}</td><td>${fmtDate(s.date)}</td><td>${h} atlet</td><td>${l.length}</td><td><b>${fmtMoney(amt)}</b></td></tr>`; }).join('');
-  let pays=DB.fieldPayments.filter(p=>{ const s=getSchedule(p.scheduleId), a=getAthlete(p.athleteId); return s&&String(s.month)===String(PAY_MONTH)&&s.year==2026&&(!PAY_FILTER.name||a?.name.toLowerCase().includes(PAY_FILTER.name.toLowerCase())); });
-  if(PAY_SORT.key==='name') pays.sort((a,b)=>{ const a1=getAthlete(a.athleteId)?.name||'', b1=getAthlete(b.athleteId)?.name||''; return PAY_SORT.dir==='asc'?a1.localeCompare(b1):b1.localeCompare(a1); });
-  return `<div class="toolbar no-print"><select onchange="setPayMonth(this.value)">${mOpts(PAY_MONTH,' 2026')}</select><input placeholder="🔍 Cari nama..." oninput="setPayFilter('name',this.value)" value="${esc(PAY_FILTER.name)}"><button class="btn btn-outline btn-sm" onclick="exportExcel('bayar-lapangan')">📤 Export</button><button class="btn btn-outline btn-sm" onclick="printPage()">🖨️ Print</button></div>
-    <div class="card no-print"><div class="card-head"><div class="card-title">📊 Rekap Pendapatan per Sesi (Bulan Ini)</div></div><div class="table-scroll"><table><thead><tr><th>Pertemuan/Sesi</th><th>Tanggal</th><th>Hadir</th><th>Lunas</th><th>Nominal Terkumpul</th></tr></thead><tbody>${repRows}<tr style="background:#F0FDF4;font-weight:700"><td colspan="3">TOTAL AKUMULATIF</td><td>${totL}</td><td>${fmtMoney(grand)}</td></tr></tbody></table></div></div>
-    <div class="card"><div class="card-head"><div class="card-title">💰 Daftar Tagihan Lapangan</div><span class="badge badge-green">${fmtMoney(DB.settings.fieldPayment)}/kehadiran</span></div><div class="table-scroll"><table><thead><tr><th onclick="setPaySort('name')">Nama${ind(PAY_SORT,'name')}</th><th>KU</th><th>Pertemuan/Sesi</th><th>Nominal</th><th>Status</th><th class="nosort no-print">Aksi</th></tr></thead><tbody>
-    ${pays.length?pays.map(p=>{ const a=getAthlete(p.athleteId), s=getSchedule(p.scheduleId); return a&&s?`<tr><td><b>${esc(a.name)}</b></td><td>${a.ku}</td><td>P${s.pertemuan} S${s.sessionNo}</td><td>${fmtMoney(p.amount)}</td><td><span class="pill ${p.status==='lunas'?'pill-green':'pill-yellow'}">${p.status==='lunas'?'Lunas':'Belum'}</span></td><td class="no-print">${p.status==='belum'?`<button class="btn btn-primary btn-xs" onclick="togglePay('fieldPayments','${p.id}','lunas')">✓ Lunas</button>`:`<button class="btn btn-outline btn-xs" onclick="togglePay('fieldPayments','${p.id}','belum')">↺ Batal</button>`}</td></tr>`:''; }).join(''):'<tr><td colspan="6"><div class="empty"><div class="em">💰</div><div>Tidak ada tagihan lapangan</div><div style="font-size:11.5px;margin-top:6px">Pastikan atlet sudah di-absen HADIR di menu Presensi</div></div></td></tr>'}</tbody></table></div></div>`;
-}
-function renderPayBulanan(){
-  const pays=DB.monthlyPayments.filter(p=>String(p.month)===String(PAY_MONTH)&&p.year==2026), flt=pays.filter(p=>!PAY_FILTER.name||getAthlete(p.athleteId)?.name.toLowerCase().includes(PAY_FILTER.name.toLowerCase()));
-  const paid=pays.filter(p=>p.status==='lunas').reduce((s,p)=>s+p.amount,0), unpaid=pays.filter(p=>p.status==='belum').reduce((s,p)=>s+p.amount,0);
-  return `<div class="toolbar no-print"><select onchange="setPayMonth(this.value)">${mOpts(PAY_MONTH,' 2026')}</select><button class="btn btn-outline btn-sm" onclick="exportExcel('bayar-bulanan')">📤 Export</button><button class="btn btn-outline btn-sm" onclick="printPage()">🖨️ Print</button></div>
-    <div class="summary-row no-print" style="grid-template-columns:repeat(3,1fr)"><div class="summary-item" style="background:#D1FAE5;border-color:#A7F3D0"><div class="sum-val" style="color:#065F46">${fmtMoney(paid)}</div><div class="sum-lbl" style="color:#065F46">Sudah Lunas</div></div><div class="summary-item" style="background:#FEF3C7;border-color:#FDE68A"><div class="sum-val" style="color:#92400E">${fmtMoney(unpaid)}</div><div class="sum-lbl" style="color:#92400E">Belum Bayar</div></div><div class="summary-item" style="background:#F1F5F9"><div class="sum-val" style="color:#334155">${fmtMoney(paid+unpaid)}</div><div class="sum-lbl" style="color:#334155">Total Tagihan</div></div></div>
-    <div class="card"><div class="card-head"><div class="card-title">📅 Pembayaran Bulanan</div><span class="badge badge-green">${fmtMoney(DB.settings.monthlyPayment)}/bulan</span></div><div class="table-scroll"><table><thead><tr><th>Nama</th><th>KU</th><th>Status Atlet</th><th>Nominal</th><th>Status Bayar</th><th>Tgl Bayar</th><th class="nosort no-print">Aksi</th></tr></thead><tbody>
-    ${flt.length?flt.map(p=>{ const a=getAthlete(p.athleteId); return a?`<tr><td><b>${esc(a.name)}</b></td><td>${a.ku}</td><td>${stPill(a.status)}</td><td>${fmtMoney(p.amount)}</td><td><span class="pill ${p.status==='lunas'?'pill-green':'pill-yellow'}">${p.status==='lunas'?'Lunas':'Belum'}</span></td><td>${p.paidAt?fmtDate(p.paidAt):'—'}</td><td class="no-print">${p.status==='belum'?`<button class="btn btn-primary btn-xs" onclick="togglePay('monthlyPayments','${p.id}','lunas')">✓ Lunas</button>`:`<button class="btn btn-outline btn-xs" onclick="togglePay('monthlyPayments','${p.id}','belum')">↺ Batal</button>`}</td></tr>`:''; }).join(''):'<tr><td colspan="7"><div class="empty">Tidak ada data</div></td></tr>'}</tbody></table></div></div>`;
-}
-function togglePay(key,id,st){ const p=DB[key].find(x=>x.id===id); if(p){ p.status=st; p.paidAt=st==='lunas'?new Date().toISOString():null; saveDB(); renderPembayaran(); } }
-function renderPayRekap(){
-  const aths=DB.athletes.filter(a=>a.approved), sessions=DB.schedules.filter(s=>String(s.month)===String(PAY_MONTH)&&s.year==2026);
-  const rows=aths.map((a,i)=>{
-    const h=sessions.filter(s=>DB.attendance.find(x=>x.scheduleId===s.id&&x.athleteId===a.id&&x.status==='hadir')).length;
-    const fp=DB.fieldPayments.find(p=>p.athleteId===a.id&&sessions.some(s=>s.id===p.scheduleId)), fa=fp?fp.amount:h*DB.settings.fieldPayment;
-    const mp=DB.monthlyPayments.find(p=>p.athleteId===a.id&&String(p.month)===String(PAY_MONTH)), ma=mp?mp.amount:(a.status==='Aktif'?DB.settings.monthlyPayment:0);
-    const fpOk=!fp||fp.status==='lunas', mpOk=!mp||mp.status==='lunas', st=fpOk&&mpOk?'Lunas':fpOk||mpOk?'Sebagian':'Belum', sp=st==='Lunas'?'pill-green':st==='Sebagian'?'pill-yellow':'pill-red';
-    return `<tr><td>${i+1}</td><td><b>${esc(a.name)}</b></td><td>${a.ku}</td><td>${h}</td><td>${PAY_EDIT_MODE?`<input style="width:100px;padding:5px 8px;border:1px solid var(--bdr);border-radius:5px;font-size:11.5px" value="${fa}" onchange="updateRekapField('${a.id}',this.value)">`:fmtMoney(fa)}</td><td>${PAY_EDIT_MODE?`<input style="width:100px;padding:5px 8px;border:1px solid var(--bdr);border-radius:5px;font-size:11.5px" value="${ma}" onchange="updateRekapMonthly('${a.id}',this.value)">`:fmtMoney(ma)}</td><td><b>${fmtMoney(fa+ma)}</b></td><td><span class="pill ${sp}">${st}</span></td></tr>`;
-  }).join('');
-  return `<div class="toolbar no-print"><select onchange="setPayMonth(this.value)">${mOpts(PAY_MONTH,' 2026')}</select><button class="btn ${PAY_EDIT_MODE?'btn-warning':'btn-outline'} btn-sm" onclick="setEditMode(${!PAY_EDIT_MODE})">${PAY_EDIT_MODE?'✏️ Mode Edit':'👁️ Mode Lihat'}</button><button class="btn btn-outline btn-sm" onclick="exportExcel('bayar-rekap')">📤 Export</button><button class="btn btn-outline btn-sm" onclick="printPage()">🖨️ Print</button></div>${PAY_EDIT_MODE?'<div class="notice no-print" style="margin-bottom:12px">⚠️ Mode edit aktif — ubah nominal di kolom Lapangan/Bulanan</div>':''}
-    <div class="card"><div class="card-head"><div class="card-title">📊 Rekap Pembayaran · ${monthName(+PAY_MONTH)} 2026</div></div><div class="table-scroll"><table><thead><tr><th>No</th><th>Nama</th><th>KU</th><th>Hadir</th><th>Lapangan</th><th>Bulanan</th><th>Total</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
-}
-function updateRekapField(athId,val){
-  const sessions=DB.schedules.filter(s=>String(s.month)===String(PAY_MONTH)&&s.year==2026), fps=DB.fieldPayments.filter(p=>p.athleteId===athId&&sessions.some(s=>s.id===p.scheduleId));
-  if(fps.length) fps.forEach(p=>p.amount=parseInt(val)||0);
-  else if(sessions.some(s=>DB.attendance.find(x=>x.scheduleId===s.id&&x.athleteId===athId&&x.status==='hadir'))) DB.fieldPayments.push({id:uid(),athleteId:athId,scheduleId:sessions[0].id,amount:parseInt(val)||0,status:'belum',paidAt:null});
-  saveDB();
-}
-function updateRekapMonthly(athId,val){ const m=DB.monthlyPayments.find(p=>p.athleteId===athId&&String(p.month)===String(PAY_MONTH)); if(m){ m.amount=parseInt(val)||0; saveDB(); } }
-
-// AKUN SISWA
-const setAkunAthlete=id=>{ AKUN_ATHLETE_ID=id; renderAkunSiswa(); };
-function renderAkunSiswa(){
-  const el=$('page-akunsiswa'); let ath;
-  if(CURRENT_ROLE==='athlete'&&CURRENT_USER?.id) ath=getAthlete(CURRENT_USER.id);
-  else if(CURRENT_ROLE==='superadmin'){ const app=DB.athletes.filter(a=>a.approved); if(!AKUN_ATHLETE_ID&&app.length) AKUN_ATHLETE_ID=app[0].id; ath=getAthlete(AKUN_ATHLETE_ID); }
-  else return el.innerHTML='<div class="card"><div class="card-body"><div class="empty">Akses ditolak</div></div></div>';
-  if(!ath) return el.innerHTML='<div class="card"><div class="card-body"><div class="empty">Tidak ada data atlet</div></div></div>';
-  const att=DB.attendance.filter(a=>a.athleteId===ath.id), h=att.filter(a=>a.status==='hadir').length, iz=att.filter(a=>a.status==='izin').length, al=att.filter(a=>a.status==='alpa').length;
-  const fp=DB.fieldPayments.filter(p=>p.athleteId===ath.id), mp=DB.monthlyPayments.filter(p=>p.athleteId===ath.id), allP=[...fp.map(p=>({...p,type:'Lapangan'})),...mp.map(p=>({...p,type:'Bulanan'}))];
-  const paid=allP.filter(p=>p.status==='lunas').reduce((s,p)=>s+p.amount,0), due=allP.filter(p=>p.status==='belum').reduce((s,p)=>s+p.amount,0);
-  const prog=DB.progress.filter(p=>p.athleteId===ath.id), totIt=DB.curriculum.reduce((s,c)=>s+c.items.length,0), scd=prog.filter(p=>p.score&&p.score!=='Belum Dinilai').length, pct=totIt?Math.round(scd/totIt*100):0;
-  const today=new Date(), upc=DB.schedules.filter(s=>new Date(s.date)>=today).sort((a,b)=>new Date(a.date)-new Date(b.date)), init=ath.name.split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase();
-  let html=CURRENT_ROLE==='superadmin'?`<div class="toolbar no-print"><select onchange="setAkunAthlete(this.value)">${DB.athletes.filter(a=>a.approved).map(a=>`<option value="${a.id}"${AKUN_ATHLETE_ID===a.id?' selected':''}>${esc(a.name)} (${a.ku})</option>`).join('')}</select><button class="btn btn-outline btn-sm" onclick="printPage()">🖨️ Print</button></div>`:'';
-  html+=`<div class="student-hero"><div class="student-hero-inner"><div class="student-avatar">${init}</div><div class="student-hero-info" style="flex:1"><h2>${esc(ath.name)}</h2><div class="meta">${ath.ku} · ${esc(ath.school||'-')} · Bergabung ${fmtDate(ath.joinDate)}</div><div class="student-hero-badges"><span class="badge badge-green">✓ ${ath.status}</span><span class="badge badge-blue">📱 ${esc(ath.parentPhone)}</span></div></div></div></div>
-    <div class="info-cards-grid">
-      <div class="info-card"><div class="ic-icon" style="background:var(--pri-s);color:#065F46">📅</div><div class="ic-label">Total Pertemuan</div><div class="ic-value">${h}</div><div class="ic-sub">dari ${DB.schedules.length} sesi</div></div>
-      <div class="info-card info"><div class="ic-icon" style="background:#DBEAFE;color:#1E40AF">✅</div><div class="ic-label">Kehadiran</div><div class="ic-value">${h}</div><div class="ic-sub">${iz} izin · ${al} alpa</div></div>
-      <div class="info-card warning"><div class="ic-icon" style="background:#FEF3C7;color:#92400E">💰</div><div class="ic-label">Total Pembayaran</div><div class="ic-value">${fmtMoney(paid)}</div><div class="ic-sub">Sisa: ${fmtMoney(due)}</div></div>
-      <div class="info-card purple"><div class="ic-icon" style="background:#EDE9FE;color:#5B21B6">📈</div><div class="ic-label">Progres</div><div class="ic-value">${pct}%</div><div class="ic-sub">${scd} dari ${totIt} item</div></div></div>`;
-  if(upc.length&&CURRENT_ROLE==='athlete') html+=`<div class="card"><div class="card-head"><div class="card-title">📩 Konfirmasi Kehadiran (H-1/H-2)</div></div><div class="card-body">${upc.slice(0,3).map(s=>{ const cf=DB.attendance.find(a=>a.scheduleId===s.id&&a.athleteId===ath.id)?.athleteConfirmed, d=Math.ceil((new Date(s.date)-today)/864e5), hl=d===0?'Hari ini':`H-${d}`; return `<div style="padding:11px 0;border-bottom:1px solid #F1F5F9;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div><div style="font-weight:600;font-size:12.5px">P${s.pertemuan} S${s.sessionNo} · ${fmtDate(s.date)} <span class="pill pill-blue">${hl}</span></div><div style="color:var(--mut);font-size:11px;margin-top:2px">📍 ${esc(s.location)} · 🕐 ${s.startTime}-${s.endTime}</div>${cf?`<div style="font-size:11px;color:var(--pri);margin-top:3px">✓ Konfirmasi: <b>${cf}</b></div>`:''}</div><div style="display:flex;gap:5px" class="no-print"><button class="btn btn-primary btn-xs" onclick="confirmAttend('${s.id}','${ath.id}','hadir')">✓ Hadir</button><button class="btn btn-outline btn-xs" onclick="confirmAttend('${s.id}','${ath.id}','izin')">✗ Tidak</button></div></div>`; }).join('')}</div></div>`;
-  const recAtt=att.slice(-5).reverse().map(a=>{ const s=getSchedule(a.scheduleId); return s?`<tr><td>P${s.pertemuan} S${s.sessionNo}</td><td>${fmtDateShort(s.date)}</td><td><span class="pill ${a.status==='hadir'?'pill-green':a.status==='izin'?'pill-yellow':'pill-red'}">${a.status}</span></td></tr>`:''; }).join('');
-  const recPay=allP.sort((a,b)=>new Date(b.paidAt||0)-new Date(a.paidAt||0)).slice(0,5).map(p=>{ const s=p.scheduleId&&getSchedule(p.scheduleId), per=p.type==='Lapangan'&&s?`P${s.pertemuan} S${s.sessionNo}`:`${monthName(+(p.month||PAY_MONTH))} ${p.year||2026}`; return `<tr><td>${p.type}</td><td>${per}</td><td>${fmtMoney(p.amount)}</td><td><span class="pill ${p.status==='lunas'?'pill-green':'pill-yellow'}">${p.status==='lunas'?'Lunas':'Belum'}</span></td></tr>`; }).join('');
-  const progHtml=DB.curriculum.map(cat=>{ const cp=prog.filter(p=>cat.items.some(i=>i.name===p.item)&&p.score&&p.score!=='Belum Dinilai'); return cp.length?`<div style="font-weight:700;font-size:10.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;margin:8px 0 5px">${esc(cat.category)}</div>`+cp.map(p=>{ const sp=p.score==='Sangat Baik'||p.score==='Baik'?'pill-green':p.score==='Cukup'?'pill-yellow':'pill-red', w=sp==='pill-green'?100:p.score==='Cukup'?60:30; return `<div style="padding:7px 0;border-bottom:1px solid #F1F5F9"><div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:3px"><span style="font-weight:600">${esc(p.item)}</span><span class="pill ${sp}">${p.score}</span></div><div class="progress-bar"><div class="progress-fill" style="width:${w}%"></div></div>${p.note?`<div style="font-size:10.5px;color:var(--mut);font-style:italic;margin-top:4px">💬 ${esc(p.note)}</div>`:''}</div>`; }).join(''):''; }).join('');
-  el.innerHTML=html+`<div class="two-col"><div class="card"><div class="card-head"><div class="card-title">📅 Pertemuan Terbaru</div></div><div class="table-scroll"><table><thead><tr><th>P/Sesi</th><th>Tanggal</th><th>Status</th></tr></thead><tbody>${recAtt||'<tr><td colspan="3"><div class="empty">Belum ada</div></td></tr>'}</tbody></table></div></div>
-    <div class="card"><div class="card-head"><div class="card-title">💰 Pembayaran Terbaru</div></div><div class="table-scroll"><table><thead><tr><th>Jenis</th><th>Periode</th><th>Nominal</th><th>Status</th></tr></thead><tbody>${recPay||'<tr><td colspan="4"><div class="empty">Belum ada</div></td></tr>'}</tbody></table></div></div></div>
-    <div class="card"><div class="card-head"><div class="card-title">📈 Progres Latihan</div><span class="badge badge-green">${pct}%</span></div><div class="card-body">${progHtml||'<div class="empty"><div class="em">📈</div><div>Belum ada penilaian dari pelatih</div></div>'}</div></div>`;
-}
-function confirmAttend(sid,aid,st){ let r=DB.attendance.find(a=>a.scheduleId===sid&&a.athleteId===aid); if(r) r.athleteConfirmed=st; else DB.attendance.push({id:uid(),scheduleId:sid,athleteId:aid,status:'',note:'',athleteConfirmed:st}); saveDB(); renderAkunSiswa(); alert('✅ Konfirmasi terkirim: '+(st==='hadir'?'Hadir':'Tidak Hadir')); }
-
-// SETTING
-const setSetTab=t=>{ SET_TAB=t; renderSetting(); }, formatDoc=(c,v)=>{ document.execCommand(c,false,v); $('editorContent').focus(); };
-function renderSetting(){
-  const tabs=[['nominal','💵 Nominal'],['lokasi','📍 Lokasi'],['kurikulum','📚 Kurikulum'],['profil','🏟️ Profil Club'],['login','🖥️ Tampilan Depan'],['user','👤 User'],['log','📜 Log']].map(([k,l])=>`<div class="tab ${SET_TAB===k?'active':''}" onclick="setSetTab('${k}')">${l}</div>`).join('');
-  const s=DB.settings, views={
-    nominal:()=>`<div class="card"><div class="card-head"><div class="card-title">💵 Nominal Pembayaran</div></div><div class="card-body"><div class="setting-row"><div><div class="lbl">Pembayaran Lapangan</div><div class="hint">Per kehadiran sesi</div></div><input type="number" id="set_field" value="${s.fieldPayment}"></div><div class="setting-row"><div><div class="lbl">Pembayaran Bulanan</div><div class="hint">Kewajiban rutin atlet aktif</div></div><input type="number" id="set_monthly" value="${s.monthlyPayment}"></div><div class="setting-row"><div><div class="lbl">Tanggal Cutoff</div><div class="hint">Daftar ≥ tgl ini dihitung 1 bulan penuh</div></div><input type="number" id="set_cutoff" value="${s.cutoffDate}"></div><div style="margin-top:14px;text-align:right"><button class="btn btn-primary btn-sm" onclick="saveSetNominal()">💾 Simpan</button></div></div></div>`,
-    lokasi:()=>`<div class="card"><div class="card-head"><div class="card-title">📍 Daftar Lokasi Latihan</div><button class="btn btn-primary btn-sm" onclick="addLocation()">+ Tambah Lokasi</button></div><div class="card-body">${s.locations.length?s.locations.map((l,i)=>`<div class="setting-row"><div><div class="lbl">${esc(l)}</div>${s.defaultLocation===l?'<div class="hint" style="color:var(--pri)">✓ Default</div>':''}</div><div style="display:flex;gap:5px;justify-content:flex-end">${s.defaultLocation!==l?`<button class="btn btn-outline btn-xs" onclick="setDefaultLocation('${l.replace(/'/g,"\\'")}')">Jadikan Default</button>`:''}${s.locations.length>1?`<button class="btn btn-danger btn-xs" onclick="deleteLocation(${i})">Hapus</button>`:''}</div></div>`).join(''):'<div class="empty">Belum ada lokasi</div>'}</div></div>`,
-    kurikulum:()=>`<div class="card"><div class="card-head"><div class="card-title">📚 Kurikulum Futsal Academy</div><button class="btn btn-primary btn-sm" onclick="addCategory()">+ Tambah Kategori</button></div><div class="card-body">
-      ${DB.curriculum.map(c=>`
-        <div style="background:#F8FAFC;padding:10px 14px;border-radius:9px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center">
-          <b style="font-size:13.5px">${esc(c.category)}</b>
-          <div class="action-cell no-print">
-            <button class="btn btn-outline btn-xs" onclick="addItem('${c.id}')">+ Item</button>
-            <button class="btn btn-outline btn-xs" onclick="editCategory('${c.id}','${esc(c.category)}')">✏️ Edit</button>
-            <button class="btn btn-danger btn-xs" onclick="deleteCategory('${c.id}','${esc(c.category)}')">🗑️ Hapus</button>
-          </div>
-        </div>
-        ${c.items.map(it=>`
-          <div style="padding:9px 0 9px 18px;border-bottom:1px solid #F1F5F9;display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
-            <div style="flex:1">
-              <div style="font-weight:600;font-size:12.5px">${esc(it.name)}</div>
-              <div style="font-size:11px;color:var(--mut);margin-top:2px">${esc(it.desc)}</div>
-            </div>
-            <div class="action-cell no-print">
-              <button class="btn btn-outline btn-xs" onclick="editItem('${c.id}','${it.id}','${esc(it.name)}','${esc(it.desc)}')">✏️</button>
-              <button class="btn btn-danger btn-xs" onclick="deleteItem('${c.id}','${it.id}','${esc(it.name)}')">🗑️</button>
-            </div>
-          </div>
-        `).join('')}
-      `).join('')}
-      <div class="notice-green" style="margin-top:12px">💡 Kurikulum ini yang tampil di halaman Progres Latihan</div>
-    </div></div>`,
-    profil:()=>`<div class="card"><div class="card-head"><div class="card-title">🏟️ Profil Club</div></div><div class="card-body"><div class="setting-row"><div><div class="lbl">Logo Club</div><div class="hint">PNG/JPG max 2MB</div></div><div style="display:flex;gap:8px;align-items:center"><div class="logo-preview" id="logoPreview">${s.clubLogo?`<img src="${s.clubLogo}">`:'<span style="font-size:22px">⚽</span>'}</div><input type="file" accept="image/*" onchange="uploadLogo(this)" style="padding:6px;border:1.5px solid var(--bdr);border-radius:8px;font-size:11px"></div></div><div class="setting-row"><div class="lbl">Nama Club</div><input id="set_clubname" value="${esc(s.clubName)}"></div><div class="setting-row"><div class="lbl">Alamat</div><input id="set_clubaddr" value="${esc(s.clubAddress)}"></div><div class="setting-row"><div class="lbl">No. HP</div><input id="set_clubphone" value="${esc(s.clubPhone)}"></div><div class="setting-row"><div class="lbl">Email</div><input id="set_clubemail" value="${esc(s.clubEmail)}"></div><div style="margin-top:14px;text-align:right"><button class="btn btn-primary btn-sm" onclick="saveSetProfil()">💾 Simpan</button></div></div></div>`,
-    login:()=>`<div class="card"><div class="card-head"><div class="card-title">🖥️ Pengaturan Teks Halaman Login</div></div><div class="card-body"><div class="notice" style="margin-bottom:12px">Gunakan editor di bawah ini untuk mengubah teks di halaman depan (sebelum login). Anda bisa menebalkan huruf, mengubah ukuran, dan mengatur posisi (mirip Microsoft Word).</div><div class="editor-toolbar">${[['bold','<b>B</b>','Tebal'],['italic','<i>I</i>','Miring'],['underline','<u>U</u>','Garis Bawah'],['fontSize','A+','Besar','5'],['fontSize','A','Normal','3'],['fontSize','A-','Kecil','1'],['justifyLeft','⬅','Kiri'],['justifyCenter','↔','Tengah'],['justifyRight','➡','Kanan'],['insertUnorderedList','•','List']].map(([c,t,ti,v])=>`<button class="editor-btn" onclick="formatDoc('${c}'${v?`,'${v}'`:''})" title="${ti}">${t}</button>`).join('')}</div><div id="editorContent" class="editor-content" contenteditable="true">${s.loginHero||''}</div><div style="margin-top:14px;text-align:right"><button class="btn btn-primary btn-sm" onclick="saveLoginPage()">💾 Simpan Tampilan</button></div></div></div>`,
-    user:()=>`<div class="notice-green" style="margin-bottom:14px;line-height:1.6">
-      <b>⚙️ Pengaturan Hak Akses</b><br>
-      Centang menu yang boleh diakses oleh masing-masing role, lalu klik <b>Simpan</b>.
-    </div>
-    <div class="card">
-      <div class="card-head"><div class="card-title">🛡️ Pengaturan Menu per Role</div></div>
-      <div class="table-scroll">
-        <table>
-          <thead>
-            <tr>
-              <th>Halaman / Menu</th>
-              ${Object.keys(ROLE_LABELS).filter(r=>r!=='superadmin').map(r=>`<th style="text-align:center">${ROLE_LABELS[r]}</th>`).join('')}
-            </tr>
-          </thead>
-          <tbody>
-            ${Object.keys(PAGE_LABELS).map(p=>`
-              <tr>
-                <td><b>${PAGE_ICONS[p]} ${PAGE_LABELS[p]}</b></td>
-                ${Object.keys(ROLE_LABELS).filter(r=>r!=='superadmin').map(r=>`
-                  <td style="text-align:center">
-                    <input type="checkbox" data-role="${r}" data-page="${p}" ${(ROLE_ACCESS[r]||[]).includes(p)?'checked':''} ${r==='superadmin'?'disabled':''}>
-                  </td>
-                `).join('')}
-              </tr>
-            `).join('')}
-          </tbody>
-        </table>
-      </div>
-      <div style="padding:14px 16px;text-align:right;border-top:1px solid var(--bdr)">
-        <button class="btn btn-primary btn-sm" onclick="saveAllPermissions()">💾 Simpan Perubahan Hak Akses</button>
-      </div>
-    </div>
-    <div class="card"><div class="card-head"><div class="card-title">👤 Akun Admin & Pelatih</div></div><div class="table-scroll"><table><thead><tr><th>ID (Singkat)</th><th>Nama</th><th>Role</th><th>Password</th><th class="nosort">Aksi</th></tr></thead><tbody>${Object.entries(DB.admins).map(([k,a])=>`<tr><td><b>${esc(String(k).slice(0,8))}…</b></td><td>${esc(a.name)}</td><td><span class="pill pill-blue">${ROLE_LABELS[a.role]}</span></td><td>••••••••</td><td><button class="btn btn-outline btn-xs" onclick="alert('Reset password staf dilakukan di Supabase: Authentication -> Users -> pilih user -> Send password recovery / ubah password.')">🔑 Reset</button></td></tr>`).join('')}</tbody></table></div></div>
-    <div class="card"><div class="card-head"><div class="card-title">🎓 Akun Atlet</div></div><div class="table-scroll"><table><thead><tr><th>Nama (Username)</th><th>KU</th><th>Status</th><th>Approval</th><th class="nosort">Aksi</th></tr></thead><tbody>${DB.athletes.map(a=>`<tr><td><b>${esc(a.name)}</b></td><td>${a.ku}</td><td>${stPill(a.status)}</td><td>${a.approved?'<span class="pill pill-green">✓ Approved</span>':'<span class="pill pill-yellow">Pending</span>'}</td><td><div class="action-cell"><button class="btn btn-outline btn-xs" onclick="alert('Reset password atlet dilakukan di Supabase: Authentication -> Users (cari email atlet), atau atlet memakai fitur lupa password.')">🔑 Reset PW</button>${a.approved?`<button class="btn btn-danger btn-xs" onclick="toggleAthApp('${a.id}',false)">Nonaktif</button>`:`<button class="btn btn-primary btn-xs" onclick="toggleAthApp('${a.id}',true)">✓ Approve</button>`}</div></td></tr>`).join('')}</tbody></table></div></div>`,
-    log:()=>`<div class="card"><div class="card-head"><div class="card-title">📜 Ringkasan Data</div><button class="btn btn-danger btn-sm" onclick="alert('Reset data demo tidak tersedia pada mode database. Hapus data lewat Supabase bila perlu.')">🔄 Reset Semua Data</button></div><div class="card-body"><div class="log-list">${[['Atlet',`${DB.athletes.length} (${DB.athletes.filter(a=>a.approved).length} approved, ${DB.athletes.filter(a=>!a.approved).length} pending)`],['Pelatih',DB.coaches.length],['Sesi Latihan',DB.schedules.length],['Presensi',DB.attendance.length],['Pembayaran Lapangan',DB.fieldPayments.length],['Pembayaran Bulanan',DB.monthlyPayments.length],['Progres',DB.progress.length+' penilaian']].map(([k,v])=>`<div class="log-item"><div class="log-dot"></div><div><b>${k}</b>: ${v}</div></div>`).join('')}</div></div></div>`
-  };
-  $('page-setting').innerHTML=`<div class="tabs no-print">${tabs}</div>`+views[SET_TAB]();
-}
-function saveLoginPage(){ DB.settings.loginHero=$('editorContent').innerHTML; saveDB(); applySettingsToUI(); alert('✅ Tampilan halaman login berhasil disimpan!'); }
-function saveSetNominal(){ Object.assign(DB.settings,{fieldPayment:parseInt($('set_field').value)||10000,monthlyPayment:parseInt($('set_monthly').value)||150000,cutoffDate:parseInt($('set_cutoff').value)||21}); saveDB(); alert('✅ Nominal disimpan'); }
-async function addLocation(){ const n=await askPrompt('Nama lokasi baru:','Lapangan C'); if(n){ DB.settings.locations.push(n); saveDB(); renderSetting(); } }
-function setDefaultLocation(l){ DB.settings.defaultLocation=l; saveDB(); renderSetting(); }
-async function deleteLocation(i){ if(await askConfirm(`Hapus lokasi "${DB.settings.locations[i]}"?`)){ DB.settings.locations.splice(i,1); saveDB(); renderSetting(); } }
-function saveSetProfil(){ Object.assign(DB.settings,{clubName:$('set_clubname').value,clubAddress:$('set_clubaddr').value,clubPhone:$('set_clubphone').value,clubEmail:$('set_clubemail').value}); saveDB(); applySettingsToUI(); alert('✅ Profil disimpan & UI diperbarui'); }
-function uploadLogo(inp){ const f=inp.files[0]; if(!f) return; if(f.size>2*1024*1024) return alert('Max 2MB'); const r=new FileReader(); r.onload=e=>{ DB.settings.clubLogo=e.target.result; saveDB(); applySettingsToUI(); renderSetting(); alert('✅ Logo tersimpan'); }; r.readAsDataURL(f); }
-async function toggleAthApp(id,val){ const a=getAthlete(id); if(!a||(!val&&!await askConfirm(`Nonaktifkan akun ${a.name}?`))) return; a.approved=val; saveDB(); renderSetting(); }
-
-// === FUNGSI SIMPAN HAK AKSES ===
-async function saveAllPermissions(){
-  const roles = Object.keys(ROLE_LABELS).filter(r => r !== 'superadmin');
-  let ok = true;
-  showLoading('Menyimpan hak akses...', 'Mohon tunggu');
+  const now = new Date();
+  const todayStr = new Date(now.getTime() - now.getTimezoneOffset()*60000).toISOString().slice(0,10);
   
-  for (const role of roles) {
-    const checked = Array.from(document.querySelectorAll(`input[type="checkbox"][data-role="${role}"]:checked`)).map(cb => cb.dataset.page);
-    if (role === 'superadmin') continue;
-    
-    if (checked.length === 0) {
-      alert(`❌ Role "${ROLE_LABELS[role]}" harus memiliki minimal 1 menu.`);
-      hideLoading(); return;
-    }
-    
-    const res = await savePermissions(role, checked);
-    if (!res) ok = false;
-  }
+  const upcoming = allItems.filter(i => i.date >= todayStr);
+  const past = allItems.filter(i => i.date < todayStr).reverse();
+
+  const firstDay = new Date(CAL_YEAR, CAL_MONTH-1, 1).getDay();
+  const daysInMonth = new Date(CAL_YEAR, CAL_MONTH, 0).getDate();
+  let calHtml = '<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;font-size:11px">';
+  ['Min','Sen','Sel','Rab','Kam','Jum','Sab'].forEach(d => calHtml += `<div style="font-weight:700;color:var(--mut);padding:4px">${d}</div>`);
   
-  hideLoading();
-  if (ok) {
-    alert('✅ Hak akses berhasil disimpan.\nPerubahan akan diterapkan pada login berikutnya.');
-    if (CURRENT_ROLE !== 'superadmin') applyRoleAccess(CURRENT_ROLE);
-  }
-}
-
-// === CRUD KURIKULUM ===
-async function addCategory(){
-  const name = await askPrompt('Nama Kategori Baru:', 'Kategori Baru');
-  if(!name) return;
-  showLoading('Menyimpan...');
-  try{
-    const {data, error} = await sb.from('curriculum_categories').insert([{name, sort_order: 99}]).select().single();
-    if(error) throw error;
-    DB.curriculum.push({id:data.id, category:name, items:[]});
-    renderSetting(); alert('✅ Kategori ditambahkan');
-  }catch(e){ alert('❌ Gagal: '+e.message); }
-  finally{ hideLoading(); }
-}
-
-async function editCategory(catId, oldName){
-  const name = await askPrompt('Ubah Nama Kategori:', oldName);
-  if(!name || name === oldName) return;
-  showLoading('Menyimpan...');
-  try{
-    const {error} = await sb.from('curriculum_categories').update({name}).eq('id', catId);
-    if(error) throw error;
-    const cat = DB.curriculum.find(c=>c.id===catId);
-    if(cat) cat.category = name;
-    renderSetting(); alert('✅ Kategori diperbarui');
-  }catch(e){ alert('❌ Gagal: '+e.message); }
-  finally{ hideLoading(); }
-}
-
-async function deleteCategory(catId, name){
-  if(!await askConfirm(`Hapus kategori "${name}" beserta semua item di dalamnya?`)) return;
-  showLoading('Menghapus...');
-  try{
-    const {error} = await sb.from('curriculum_categories').delete().eq('id', catId);
-    if(error) throw error;
-    DB.curriculum = DB.curriculum.filter(c=>c.id!==catId);
-    renderSetting(); alert('✅ Kategori dihapus');
-  }catch(e){ alert('❌ Gagal: '+e.message); }
-  finally{ hideLoading(); }
-}
-
-async function addItem(catId){
-  const name = await askPrompt('Nama Item/Indikator Baru:', 'Item Baru');
-  if(!name) return;
-  const desc = await askPrompt('Deskripsi Singkat:', '-');
-  if(desc === null) return;
-  showLoading('Menyimpan...');
-  try{
-    const {data, error} = await sb.from('curriculum_items').insert([{category_id: catId, name, description: desc, sort_order: 99}]).select().single();
-    if(error) throw error;
-    const cat = DB.curriculum.find(c=>c.id===catId);
-    if(cat) cat.items.push({id:data.id, name, desc});
-    renderSetting(); alert('✅ Item ditambahkan');
-  }catch(e){ alert('❌ Gagal: '+e.message); }
-  finally{ hideLoading(); }
-}
-
-async function editItem(catId, itemId, oldName, oldDesc){
-  const name = await askPrompt('Ubah Nama Item:', oldName);
-  if(!name || name === oldName) return;
-  const desc = await askPrompt('Ubah Deskripsi:', oldDesc);
-  if(desc === null) return;
-  showLoading('Menyimpan...');
-  try{
-    const {error} = await sb.from('curriculum_items').update({name, description: desc}).eq('id', itemId);
-    if(error) throw error;
-    const cat = DB.curriculum.find(c=>c.id===catId);
-    if(cat){ const item = cat.items.find(i=>i.id===itemId); if(item){ item.name=name; item.desc=desc; } }
-    renderSetting(); alert('✅ Item diperbarui');
-  }catch(e){ alert('❌ Gagal: '+e.message); }
-  finally{ hideLoading(); }
-}
-
-async function deleteItem(catId, itemId, name){
-  if(!await askConfirm(`Hapus item "${name}"?`)) return;
-  showLoading('Menghapus...');
-  try{
-    const {error} = await sb.from('curriculum_items').delete().eq('id', itemId);
-    if(error) throw error;
-    const cat = DB.curriculum.find(c=>c.id===catId);
-    if(cat) cat.items = cat.items.filter(i=>i.id!==itemId);
-    renderSetting(); alert('✅ Item dihapus');
-  }catch(e){ alert('❌ Gagal: '+e.message); }
-  finally{ hideLoading(); }
-}
-
-// EXCEL & PRINT
-function exportExcel(type){
-  if(typeof XLSX==='undefined') return alert('Library Excel belum termuat');
-  try{
-    const wb=XLSX.utils.book_new(); let data=[], name='Data';
-    if(type==='atlet'){ name='Data_Atlet'; data=[['ID','Nama','JK','Tempat Lahir','Tgl Lahir','KU','Tgl Gabung','Sekolah','HP Ortu','Status'],...DB.athletes.filter(a=>a.approved).map(a=>[a.id,a.name,a.gender,a.birthPlace,a.birthDate,a.ku,a.joinDate,a.school,a.parentPhone,a.status])]; }
-    else if(type==='pelatih'){ name='Data_Pelatih'; data=[['No','Nama','HP','Spesialisasi','Status'],...DB.coaches.map((c,i)=>[i+1,c.name,c.phone,c.specialization,c.status])]; }
-    else if(type==='presensi'){ name='Rekap_Presensi'; const ss=DB.schedules.filter(s=>String(s.month)===String(PRES_MONTH)&&String(s.year)===String(PRES_YEAR)); data=[['No','Nama','JK','KU','Status',...ss.map(s=>`P${s.pertemuan} S${s.sessionNo} (${fmtDateShort(s.date)})`),'Hadir','Izin','Alpa'],...DB.athletes.filter(a=>a.approved).map((a,i)=>{ let h=0,iz=0,al=0; const cells=ss.map(s=>{ const st=DB.attendance.find(x=>x.scheduleId===s.id&&x.athleteId===a.id)?.status; if(st==='hadir')h++; if(st==='izin')iz++; if(st==='alpa')al++; return st||'-'; }); return [i+1,a.name,a.gender,a.ku,a.status,...cells,h,iz,al]; })]; }
-    else if(type==='progres'){ name='Progres_Latihan'; data=[['Kategori','Item','Nilai','Catatan'],...DB.progress.filter(p=>p.athleteId===PROG_ATHLETE_ID).map(p=>[DB.curriculum.find(c=>c.items.some(i=>i.name===p.item))?.category||'-',p.item,p.score,p.note||''])]; }
-    else if(type==='bayar-lapangan'){ name='Pembayaran_Lapangan'; data=[['Nama','KU','Pertemuan','Sesi','Tanggal','Nominal','Status','Tgl Bayar'],...DB.fieldPayments.map(p=>{ const a=getAthlete(p.athleteId),s=getSchedule(p.scheduleId); return a&&s?[a.name,a.ku,s.pertemuan,s.sessionNo,fmtDate(s.date),p.amount,p.status,p.paidAt?fmtDate(p.paidAt):'-']:null; }).filter(Boolean)]; }
-    else if(type==='bayar-bulanan'){ name='Pembayaran_Bulanan'; data=[['Nama','KU','Periode','Nominal','Status','Tgl Bayar'],...DB.monthlyPayments.filter(p=>String(p.month)===String(PAY_MONTH)).map(p=>{ const a=getAthlete(p.athleteId); return a?[a.name,a.ku,monthName(p.month)+' '+p.year,p.amount,p.status,p.paidAt?fmtDate(p.paidAt):'-']:null; }).filter(Boolean)]; }
-    else if(type==='bayar-rekap'){ name='Rekap_Pembayaran'; const ss=DB.schedules.filter(s=>String(s.month)===String(PAY_MONTH)&&s.year==2026); data=[['No','Nama','KU','Hadir','Lapangan','Bulanan','Total','Status'],...DB.athletes.filter(a=>a.approved).map((a,i)=>{ const h=ss.filter(s=>DB.attendance.find(x=>x.scheduleId===s.id&&x.athleteId===a.id&&x.status==='hadir')).length, f=DB.fieldPayments.find(p=>p.athleteId===a.id&&ss.some(s=>s.id===p.scheduleId)), fa=f?f.amount:h*DB.settings.fieldPayment, m=DB.monthlyPayments.find(p=>p.athleteId===a.id&&String(p.month)===String(PAY_MONTH)), ma=m?m.amount:(a.status==='Aktif'?DB.settings.monthlyPayment:0); return [i+1,a.name,a.ku,h,fa,ma,fa+ma]; })]; }
-    const ws=XLSX.utils.aoa_to_sheet(data); ws['!cols']=data[0].map(()=>({wch:18})); XLSX.utils.book_append_sheet(wb,ws,name); XLSX.writeFile(wb,`${name}_${new Date().toISOString().slice(0,10)}.xlsx`);
-  }catch(e){ alert('Export error: '+e.message); }
-}
-function handleImport(inp){
-  const file=inp.files[0]; if(!file) return; if(typeof XLSX==='undefined') return alert('Library Excel belum termuat');
-  const r=new FileReader();
-  r.onload=e=>{
-    try{
-      const wb=XLSX.read(new Uint8Array(e.target.result),{type:'array'}), json=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1});
-      if(json.length<2) return alert('File kosong'); importedData=json;
-      $('previewTable').innerHTML=json.slice(0,4).map((row,i)=>`<tr${i===0?' style="background:#F8FAFC;font-weight:700"':''}>${row.map(c=>`<${i?'td':'th'} style="padding:5px 9px;border-bottom:1px solid #E2E8F0">${esc(c||'')}</${i?'td':'th'}>`).join('')}</tr>`).join('');
-      $('importPreview').style.display='block'; $('btnImportConfirm').disabled=false; $('btnImportConfirm').textContent=`✓ Import ${json.length-1} baris`;
-    }catch(err){ alert('Error: '+err.message); }
-  };
-  r.readAsArrayBuffer(file);
-}
-function confirmImport(){
-  if(!importedData) return alert('Pilih file dulu');
-  let count=0, today=new Date().toISOString().slice(0,10);
-  importedData.slice(1).filter(r=>r.some(Boolean)).forEach(([name,g,bp,bd,sch,ph,st])=>{
-    if(!name||!bd||DB.athletes.some(a=>a.name.toLowerCase()===String(name).toLowerCase())) return;
-    const bdStr=typeof bd==='number'?new Date((bd-25569)*864e5).toISOString().slice(0,10):bd;
-    DB.athletes.push({id:generateAthleteId(),name:String(name),gender:String(g||'L')[0]==='P'?'P':'L',birthPlace:String(bp||''),birthDate:bdStr,ku:calcKU(bdStr),joinDate:today,school:String(sch||''),parentPhone:String(ph||''),address:'',status:String(st||'Aktif'),approved:true,createdAt:new Date().toISOString()});
-    count++;
-  });
-  saveDB(); alert(`✅ Berhasil import ${count} atlet.\nCatatan: atlet hasil import tidak punya akun login.`);
-  closeModal('modal-import'); $('fileExcel').value=''; $('importPreview').style.display='none'; $('btnImportConfirm').disabled=true; importedData=null; renderDatabase();
-}
-function downloadTemplate(){
-  if(typeof XLSX==='undefined') return alert('Library Excel belum termuat');
-  const wb=XLSX.utils.book_new(), ws=XLSX.utils.aoa_to_sheet([['Nama','JK','Tempat Lahir','Tanggal Lahir','Sekolah','HP Ortu','Status'],['Contoh: Budi Santoso','L','Pandeglang','2014-03-12','SDN 1 Pandeglang','0812-xxxx','Aktif']]);
-  ws['!cols']=Array(7).fill({wch:20}); XLSX.utils.book_append_sheet(wb,ws,'Template_Atlet'); XLSX.writeFile(wb,'Template_Import_Atlet.xlsx');
-}
-
-// === FUNGSI PRINT DENGAN POP-UP ===
-async function printPage(){
-  // 1. Munculkan pop-up dialog internal aplikasi
-  const yakin = await askConfirm('Apakah Anda ingin mencetak halaman ini sekarang?');
+  for(let i=0; i<firstDay; i++) calHtml += '<div></div>';
   
-  // 2. Jika pengguna klik OK (true), lanjut proses print
-  if(yakin){
-    const logo=DB.settings.clubLogo, pl=$('printLogo'); 
-    pl.style.display=logo?'block':'none'; 
-    if(logo) pl.src=logo;
-    
-    $('printClubName').textContent=$('printFooterLeft').textContent=DB.settings.clubName; 
-    $('printClubAddr').textContent=DB.settings.clubAddress;
-    $('printTitle').textContent=(PAGE_LABELS[ACTIVE_PAGE]||ACTIVE_PAGE).toUpperCase(); 
-    $('printFooterRight').textContent='FutsalClub App';
-    
-    const sub=ACTIVE_PAGE==='presensi'||ACTIVE_PAGE==='pembayaran'?` · Periode: ${monthName(+PRES_MONTH)} 2026`:ACTIVE_PAGE==='database'&&DB_TAB==='jadwal'?` · Periode: ${monthName(+JADWAL_MONTH)} ${JADWAL_YEAR}`:'';
-    $('printMeta').textContent='Dicetak: '+new Date().toLocaleString('id-ID')+sub; 
-    
-    // 3. Jalankan print dengan sedikit jeda
-    setTimeout(() => {
-      window.print();
-    }, 500);
-  }
-}
-
-// INIT
-document.addEventListener('DOMContentLoaded',async()=>{
-  if(!sb||SUPABASE_URL.includes('ISI-')) alert('⚠️ Isi SUPABASE_URL dan SUPABASE_ANON_KEY di bagian atas blok script pada file ini.');
-  showLoading('Memuat aplikasi...','Menyiapkan data pengaturan');
-  await loadPublicSettings(); applySettingsToUI();
-  let session=null; try{ session=(await sb.auth.getSession()).data?.session; }catch(e){ console.error(e); }
-  if(session) await bootAfterAuth(session.user); else { hideLoading(); $('loginScreen').style.display='grid'; }
-});
-</script>
-</body>
-</html>
+  for(let d=1; d<=daysInMonth; d++){
+    const dateStr = `${CAL_YEAR}-${String(CAL_MONTH).pad
