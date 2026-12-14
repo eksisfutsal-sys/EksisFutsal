@@ -109,13 +109,10 @@ td{padding:9px 11px;border-bottom:1px solid #F1F5F9;vertical-align:middle}tr:las
 .sidebar-overlay.active{display:block}
 
 .print-header,.print-footer,.print-only{display:none}
-/* =====================================================================
-   TEMPLATE PRINT FutsalApp
-   Cara pakai: HAPUS seluruh blok  @media print{ ... }  yang lama
-   (dari "/* === PERBAIKAN CSS PRINT === *\/" sampai tanda } penutupnya,
-   tepat sebelum "@media(max-width:900px)"), lalu tempel isi file ini.
-   ===================================================================== */
 
+/* ===================================================================
+   TEMPLATE PRINT
+   =================================================================== */
 @page{size:A4 portrait;margin:12mm 10mm 14mm 10mm}
 
 @media print{
@@ -314,7 +311,7 @@ td{padding:9px 11px;border-bottom:1px solid #F1F5F9;vertical-align:middle}tr:las
   <div class="print-header-inner"><img id="printLogo" class="print-logo" alt="Logo"><div style="flex:1"><div id="printClubName" class="print-club">Futsal Club</div><div id="printClubAddr" class="print-addr">Alamat</div></div></div>
   <div id="printTitle" class="print-title">Halaman</div><div id="printMeta" class="print-meta">Dicetak: </div>
 </div>
-<div class="print-footer"><span id="printFooterLeft">FutsalClub App</span><span id="printFooterRight">Halaman 1</span></div>
+<div class="print-footer"><span id="printFooterLeft">FutsalClub App</span><span id="printFooterRight">FutsalClub App</span></div>
 
 <div class="modal-bg" id="modal-form"><div class="modal" id="modalFormBox">
   <div class="modal-head"><h3 id="modalFormTitle">Form</h3><button class="modal-close" onclick="closeModal('modal-form')">✕</button></div>
@@ -1395,39 +1392,7 @@ function handleImport(inp){
 function confirmImport(){
   if(!importedData) return alert('Pilih file dulu');
   let count=0, today=new Date().toISOString().slice(0,10);
-async function printPage(){
-  const yakin = await askConfirm('Apakah Anda ingin mencetak halaman ini sekarang?');
-  if(!yakin) return;
-
-  // 1. Pindahkan kop surat ke atas isi aplikasi
-  document.body.insertBefore($('printHeader'), $('app'));
-
-  // 2. Ukuran kertas: landscape untuk tabel lebar
-  const wide = (ACTIVE_PAGE==='presensi' && PRES_TAB==='rekap')
-            || (ACTIVE_PAGE==='database' && DB_TAB==='atlet')
-            || (ACTIVE_PAGE==='pembayaran' && PAY_TAB==='rekap');
-  let ps = $('pageStyle');
-  if(!ps){ ps = document.createElement('style'); ps.id='pageStyle'; document.head.appendChild(ps); }
-  ps.textContent = `@page{size:A4 ${wide?'landscape':'portrait'};margin:12mm 10mm 14mm 10mm}`;
-
-  // 3. Isi kop surat
-  const logo = DB.settings.clubLogo, pl = $('printLogo');
-  pl.style.display = logo ? 'block' : 'none';
-  if(logo) pl.src = logo;
-  $('printClubName').textContent = $('printFooterLeft').textContent = DB.settings.clubName;
-  $('printClubAddr').textContent = DB.settings.clubAddress;
-  $('printTitle').textContent = (PAGE_LABELS[ACTIVE_PAGE] || ACTIVE_PAGE).toUpperCase();
-  $('printFooterRight').textContent = 'FutsalClub App';
-
-  const sub =
-    ACTIVE_PAGE==='presensi'   ? ` · Periode: ${monthName(+PRES_MONTH)} ${PRES_YEAR}` :
-    ACTIVE_PAGE==='pembayaran' ? ` · Periode: ${monthName(+PAY_MONTH)} 2026` :
-    ACTIVE_PAGE==='kalender'   ? ` · Periode: ${monthName(+CAL_MONTH)} ${CAL_YEAR}` :
-    (ACTIVE_PAGE==='database' && DB_TAB==='jadwal') ? ` · Periode: ${monthName(+JADWAL_MONTH)} ${JADWAL_YEAR}` : '';
-  $('printMeta').textContent = 'Dicetak: ' + new Date().toLocaleString('id-ID') + sub;
-
-  setTimeout(() => window.print(), 500);
-}  importedData.slice(1).filter(r=>r.some(Boolean)).forEach(([name,g,bp,bd,sch,ph,st])=>{
+  importedData.slice(1).filter(r=>r.some(Boolean)).forEach(([name,g,bp,bd,sch,ph,st])=>{
     if(!name||!bd||DB.athletes.some(a=>a.name.toLowerCase()===String(name).toLowerCase())) return;
     const bdStr=typeof bd==='number'?new Date((bd-25569)*864e5).toISOString().slice(0,10):bd;
     DB.athletes.push({id:generateAthleteId(),name:String(name),gender:String(g||'L')[0]==='P'?'P':'L',birthPlace:String(bp||''),birthDate:bdStr,ku:calcKU(bdStr),joinDate:today,school:String(sch||''),parentPhone:String(ph||''),address:'',status:String(st||'Aktif'),approved:true,createdAt:new Date().toISOString()});
@@ -1442,6 +1407,42 @@ function downloadTemplate(){
   ws['!cols']=Array(7).fill({wch:20}); XLSX.utils.book_append_sheet(wb,ws,'Template_Atlet'); XLSX.writeFile(wb,'Template_Import_Atlet.xlsx');
 }
 
+// === FUNGSI PRINT ===
+async function printPage(){
+  const yakin = await askConfirm('Apakah Anda ingin mencetak halaman ini sekarang?');
+  if(!yakin) return;
+  try{
+    // 1. Pindahkan kop surat ke atas isi aplikasi (sekali saja)
+    const hdr=$('printHeader'), app=$('app');
+    if(hdr && app && hdr.nextElementSibling!==app) document.body.insertBefore(hdr, app);
+
+    // 2. Ukuran kertas: landscape untuk tabel lebar
+    const wide=(ACTIVE_PAGE==='presensi'&&PRES_TAB==='rekap')
+            ||(ACTIVE_PAGE==='database'&&DB_TAB==='atlet')
+            ||(ACTIVE_PAGE==='pembayaran'&&PAY_TAB==='rekap');
+    let ps=$('pageStyle');
+    if(!ps){ ps=document.createElement('style'); ps.id='pageStyle'; document.head.appendChild(ps); }
+    ps.textContent=`@page{size:A4 ${wide?'landscape':'portrait'};margin:12mm 10mm 14mm 10mm}`;
+
+    // 3. Isi kop surat
+    const logo=DB.settings.clubLogo, pl=$('printLogo');
+    pl.style.display=logo?'block':'none';
+    if(logo) pl.src=logo;
+    $('printClubName').textContent=$('printFooterLeft').textContent=DB.settings.clubName;
+    $('printClubAddr').textContent=DB.settings.clubAddress;
+    $('printTitle').textContent=(PAGE_LABELS[ACTIVE_PAGE]||ACTIVE_PAGE).toUpperCase();
+    $('printFooterRight').textContent='FutsalClub App';
+
+    const sub=
+      ACTIVE_PAGE==='presensi'   ? ` · Periode: ${monthName(+PRES_MONTH)} ${PRES_YEAR}` :
+      ACTIVE_PAGE==='pembayaran' ? ` · Periode: ${monthName(+PAY_MONTH)} 2026` :
+      ACTIVE_PAGE==='kalender'   ? ` · Periode: ${monthName(+CAL_MONTH)} ${CAL_YEAR}` :
+      (ACTIVE_PAGE==='database'&&DB_TAB==='jadwal') ? ` · Periode: ${monthName(+JADWAL_MONTH)} ${JADWAL_YEAR}` : '';
+    $('printMeta').textContent='Dicetak: '+new Date().toLocaleString('id-ID')+sub;
+
+    setTimeout(()=>window.print(),500);
+  }catch(e){ console.error('printPage',e); alert('Print error: '+e.message); }
+}
 
 // INIT
 document.addEventListener('DOMContentLoaded',async()=>{
