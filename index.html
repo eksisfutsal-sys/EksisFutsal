@@ -1395,7 +1395,39 @@ function handleImport(inp){
 function confirmImport(){
   if(!importedData) return alert('Pilih file dulu');
   let count=0, today=new Date().toISOString().slice(0,10);
-  importedData.slice(1).filter(r=>r.some(Boolean)).forEach(([name,g,bp,bd,sch,ph,st])=>{
+async function printPage(){
+  const yakin = await askConfirm('Apakah Anda ingin mencetak halaman ini sekarang?');
+  if(!yakin) return;
+
+  // 1. Pindahkan kop surat ke atas isi aplikasi
+  document.body.insertBefore($('printHeader'), $('app'));
+
+  // 2. Ukuran kertas: landscape untuk tabel lebar
+  const wide = (ACTIVE_PAGE==='presensi' && PRES_TAB==='rekap')
+            || (ACTIVE_PAGE==='database' && DB_TAB==='atlet')
+            || (ACTIVE_PAGE==='pembayaran' && PAY_TAB==='rekap');
+  let ps = $('pageStyle');
+  if(!ps){ ps = document.createElement('style'); ps.id='pageStyle'; document.head.appendChild(ps); }
+  ps.textContent = `@page{size:A4 ${wide?'landscape':'portrait'};margin:12mm 10mm 14mm 10mm}`;
+
+  // 3. Isi kop surat
+  const logo = DB.settings.clubLogo, pl = $('printLogo');
+  pl.style.display = logo ? 'block' : 'none';
+  if(logo) pl.src = logo;
+  $('printClubName').textContent = $('printFooterLeft').textContent = DB.settings.clubName;
+  $('printClubAddr').textContent = DB.settings.clubAddress;
+  $('printTitle').textContent = (PAGE_LABELS[ACTIVE_PAGE] || ACTIVE_PAGE).toUpperCase();
+  $('printFooterRight').textContent = 'FutsalClub App';
+
+  const sub =
+    ACTIVE_PAGE==='presensi'   ? ` · Periode: ${monthName(+PRES_MONTH)} ${PRES_YEAR}` :
+    ACTIVE_PAGE==='pembayaran' ? ` · Periode: ${monthName(+PAY_MONTH)} 2026` :
+    ACTIVE_PAGE==='kalender'   ? ` · Periode: ${monthName(+CAL_MONTH)} ${CAL_YEAR}` :
+    (ACTIVE_PAGE==='database' && DB_TAB==='jadwal') ? ` · Periode: ${monthName(+JADWAL_MONTH)} ${JADWAL_YEAR}` : '';
+  $('printMeta').textContent = 'Dicetak: ' + new Date().toLocaleString('id-ID') + sub;
+
+  setTimeout(() => window.print(), 500);
+}  importedData.slice(1).filter(r=>r.some(Boolean)).forEach(([name,g,bp,bd,sch,ph,st])=>{
     if(!name||!bd||DB.athletes.some(a=>a.name.toLowerCase()===String(name).toLowerCase())) return;
     const bdStr=typeof bd==='number'?new Date((bd-25569)*864e5).toISOString().slice(0,10):bd;
     DB.athletes.push({id:generateAthleteId(),name:String(name),gender:String(g||'L')[0]==='P'?'P':'L',birthPlace:String(bp||''),birthDate:bdStr,ku:calcKU(bdStr),joinDate:today,school:String(sch||''),parentPhone:String(ph||''),address:'',status:String(st||'Aktif'),approved:true,createdAt:new Date().toISOString()});
@@ -1410,27 +1442,6 @@ function downloadTemplate(){
   ws['!cols']=Array(7).fill({wch:20}); XLSX.utils.book_append_sheet(wb,ws,'Template_Atlet'); XLSX.writeFile(wb,'Template_Import_Atlet.xlsx');
 }
 
-// === FUNGSI PRINT DENGAN POP-UP ===
-async function printPage(){
-  const yakin = await askConfirm('Apakah Anda ingin mencetak halaman ini sekarang?');
-  if(yakin){
-    const logo=DB.settings.clubLogo, pl=$('printLogo'); 
-    pl.style.display=logo?'block':'none'; 
-    if(logo) pl.src=logo;
-    
-    $('printClubName').textContent=$('printFooterLeft').textContent=DB.settings.clubName; 
-    $('printClubAddr').textContent=DB.settings.clubAddress;
-    $('printTitle').textContent=(PAGE_LABELS[ACTIVE_PAGE]||ACTIVE_PAGE).toUpperCase(); 
-    $('printFooterRight').textContent='FutsalClub App';
-    
-    const sub=ACTIVE_PAGE==='presensi'||ACTIVE_PAGE==='pembayaran'?` · Periode: ${monthName(+PRES_MONTH)} 2026`:ACTIVE_PAGE==='database'&&DB_TAB==='jadwal'?` · Periode: ${monthName(+JADWAL_MONTH)} ${JADWAL_YEAR}`:'';
-    $('printMeta').textContent='Dicetak: '+new Date().toLocaleString('id-ID')+sub; 
-    
-    setTimeout(() => {
-      window.print();
-    }, 500);
-  }
-}
 
 // INIT
 document.addEventListener('DOMContentLoaded',async()=>{
