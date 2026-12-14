@@ -724,11 +724,10 @@ function renderKalender(){
         `).join('') : `<div class="empty" style="padding:24px">${emptyMsg}</div>`}
       </div>
     </div>`;
-
   $('page-kalender').innerHTML = `
     <div class="toolbar no-print">
       <select onchange="setCalMonth(this.value)">${mOpts(CAL_MONTH, ' ' + CAL_YEAR)}</select>
-      <button class="btn btn-primary btn-sm" onclick="openEventForm()">+ Tambah Event</button>
+      ${CURRENT_ROLE === 'superadmin' ? `<button class="btn btn-primary btn-sm" onclick="openEventForm()">+ Tambah Event</button>` : ''}
       <button class="btn btn-outline btn-sm" onclick="printPage()">🖨️ Print</button>
     </div>
     <div class="card">
