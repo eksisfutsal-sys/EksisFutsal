@@ -132,66 +132,15 @@ td{padding:9px 11px;border-bottom:1px solid #F1F5F9;vertical-align:middle}tr:las
   .print-only{display:inline!important}
   td.print-only,th.print-only{display:table-cell!important}
 
-  /* ---- KOP SURAT (Rata Tengah & Sejajar) ---- */
-  .print-header{display:block!important;position:static;margin:0 0 7mm;padding:0;border:0;background:none;text-align:center}
-  
-  .print-header-inner{
-    display:flex;
-    flex-direction:row;
-    align-items:center;
-    justify-content:center;
-    gap:14px;
-    padding-bottom:10px;
-    border-bottom:4px double #047857;
-  }
-  
-  .print-logo{
-    display:block;
-    width:56px;height:56px;
-    object-fit:contain;
-  }
-  
-  .print-club{
-    font-size:16pt;
-    font-weight:800;
-    color:#065F46;
-    line-height:1.15;
-    text-align:left;
-  }
-  
-  .print-addr{
-    font-size:8.5pt;
-    color:#475569;
-    margin-top:2px;
-    text-align:left;
-  }
-  
-  .print-title{
-    margin-top:12px;
-    padding:0;
-    border:0;
-    text-align:center;
-    font-size:12.5pt;
-    font-weight:800;
-    letter-spacing:.14em;
-    color:#0F172A;
-  }
-  
-  .print-title::after{
-    content:"";
-    display:block;
-    width:64px;height:3px;
-    background:#10B981;
-    margin:5px auto 0;
-    border-radius:2px;
-  }
-  
-  .print-meta{
-    text-align:center;
-    font-size:8.5pt;
-    color:#64748B;
-    margin-top:5px;
-  }
+  /* ---- KOP SURAT (mengalir di atas halaman pertama) ---- */
+  .print-header{display:block!important;position:static;margin:0 0 7mm;padding:0;border:0;background:none}
+  .print-header-inner{display:flex;align-items:center;gap:12px;padding-bottom:8px;border-bottom:4px double #047857}
+  .print-logo{display:block;width:56px;height:56px;object-fit:contain}
+  .print-club{font-size:16pt;font-weight:800;color:#065F46;line-height:1.15}
+  .print-addr{font-size:8.5pt;color:#475569;margin-top:2px}
+  .print-title{margin-top:10px;padding:0;border:0;text-align:center;font-size:12.5pt;font-weight:800;letter-spacing:.14em;color:#0F172A}
+  .print-title::after{content:"";display:block;width:64px;height:3px;background:#10B981;margin:5px auto 0;border-radius:2px}
+  .print-meta{text-align:center;font-size:8.5pt;color:#64748B;margin-top:5px}
 
   /* ---- KARTU & RINGKASAN ---- */
   .card,.stat,.info-card,.summary-item{box-shadow:none!important;border:1px solid #CBD5E1!important;border-radius:5px!important;background:#fff!important}
@@ -241,6 +190,9 @@ td{padding:9px 11px;border-bottom:1px solid #F1F5F9;vertical-align:middle}tr:las
   /* ---- FOOTER (dicetak sekali di akhir dokumen) ---- */
   .print-footer{display:flex!important;position:static;justify-content:space-between;margin-top:8mm;padding-top:5px;border-top:1px solid #CBD5E1;font-size:8pt;color:#64748B}
 }
+
+/* Nomor halaman (Chrome/Edge terbaru; browser lain mengabaikan) */
+@page{@bottom-center{content:"Halaman " counter(page) " dari " counter(pages);font-size:8pt;color:#64748B}}
 
 @media(max-width:900px){
   .auth,.app.active,.setting-row,.two-col,.form-grid{grid-template-columns:1fr}
@@ -1091,7 +1043,6 @@ function renderAkunSiswa(){
   else return el.innerHTML='<div class="card"><div class="card-body"><div class="empty">Akses ditolak</div></div></div>';
   if(!ath) return el.innerHTML='<div class="card"><div class="card-body"><div class="empty">Tidak ada data atlet</div></div></div>';
   
-  // Filter Keuangan (Hanya menghitung tagihan yang relevan dan valid)
   const validFieldPays = DB.fieldPayments.filter(p => p.athleteId === ath.id);
   const validMonthlyPays = DB.monthlyPayments.filter(p => {
     if (p.athleteId !== ath.id) return false;
@@ -1254,7 +1205,6 @@ function renderSetting(){
 function saveLoginPage(){ DB.settings.loginHero=$('editorContent').innerHTML; saveDB(); applySettingsToUI(); alert('✅ Tampilan halaman login berhasil disimpan!'); }
 function saveWaTemplate(){ DB.settings.waTemplate=$('set_wa_template').value; saveDB(); alert('✅ Template WhatsApp berhasil disimpan!'); }
 
-// === PERBAIKAN SIMPAN NOMINAL: SINKRONISASI TAGIHAN BELUM BAYAR ===
 async function saveSetNominal(){ 
   const newField = parseInt($('set_field').value) || 10000;
   const newMonthly = parseInt($('set_monthly').value) || 150000;
@@ -1404,17 +1354,17 @@ async function resetPassword(userId){
 
   showLoading('Memperbarui password...', 'Menghubungi server');
   try{
-    // Panggil Supabase Edge Function 'reset-password'
     const { data, error } = await sb.functions.invoke('reset-password', {
       body: { user_id: userId, new_password: newPass }
     });
+    
     if(error) throw error;
-    if(data.error) throw new Error(data.error);
+    if(data && data.error) throw new Error(data.error);
     
     alert('✅ Password berhasil diperbarui!');
   }catch(e){
     console.error(e);
-    alert('❌ Gagal reset password: ' + e.message + '\n\nPastikan Edge Function "reset-password" sudah di-deploy.');
+    alert('❌ Gagal reset password:\n' + (e.message || 'Terjadi kesalahan sistem.') + '\n\nSilakan cek log di Supabase Edge Functions.');
   }finally{
     hideLoading();
   }
@@ -1466,87 +1416,35 @@ function downloadTemplate(){
   ws['!cols']=Array(7).fill({wch:20}); XLSX.utils.book_append_sheet(wb,ws,'Template_Atlet'); XLSX.writeFile(wb,'Template_Import_Atlet.xlsx');
 }
 
-// === FUNGSI PRINT (Jendela Baru & Iframe Bypass) ===
+// === FUNGSI PRINT (Standar) ===
 async function printPage(){
   const yakin = await askConfirm('Apakah Anda ingin mencetak halaman ini sekarang?');
   if(!yakin) return;
-  
-  // 1. Siapkan Kop Surat
-  const logo = DB.settings.clubLogo;
-  const pl = $('printLogo'); 
-  pl.style.display = logo ? 'block' : 'none'; 
-  if(logo) pl.src = logo;
-  
-  $('printClubName').textContent = $('printFooterLeft').textContent = DB.settings.clubName; 
-  $('printClubAddr').textContent = DB.settings.clubAddress;
-  $('printTitle').textContent = (PAGE_LABELS[ACTIVE_PAGE] || ACTIVE_PAGE).toUpperCase(); 
-  $('printFooterRight').textContent = 'FutsalClub App';
+  try{
+    const wide=(ACTIVE_PAGE==='presensi'&&PRES_TAB==='rekap')
+            ||(ACTIVE_PAGE==='database'&&DB_TAB==='atlet')
+            ||(ACTIVE_PAGE==='pembayaran'&&PAY_TAB==='rekap');
+    let ps=$('pageStyle');
+    if(!ps){ ps=document.createElement('style'); ps.id='pageStyle'; document.head.appendChild(ps); }
+    ps.textContent=`@page{size:A4 ${wide?'landscape':'portrait'};margin:12mm 10mm 14mm 10mm}`;
 
-  const sub = ACTIVE_PAGE==='presensi'||ACTIVE_PAGE==='pembayaran' ? ` · Periode: ${monthName(+PRES_MONTH)} 2026` : ACTIVE_PAGE==='database'&&DB_TAB==='jadwal' ? ` · Periode: ${monthName(+JADWAL_MONTH)} ${JADWAL_YEAR}` : '';
-  $('printMeta').textContent = 'Dicetak: ' + new Date().toLocaleString('id-ID') + sub;
+    const logo=DB.settings.clubLogo, pl=$('printLogo');
+    pl.style.display=logo?'block':'none';
+    if(logo) pl.src=logo;
+    $('printClubName').textContent=$('printFooterLeft').textContent=DB.settings.clubName;
+    $('printClubAddr').textContent=DB.settings.clubAddress;
+    $('printTitle').textContent=(PAGE_LABELS[ACTIVE_PAGE]||ACTIVE_PAGE).toUpperCase();
+    $('printFooterRight').textContent='FutsalClub App';
 
-  // 2. Siapkan konten yang akan dicetak (HTML + CSS)
-  const printContent = `
-    <!DOCTYPE html>
-    <html lang="id">
-    <head>
-      <meta charset="UTF-8">
-      <title>${$('printTitle').textContent}</title>
-      <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
-      <style>
-        ${document.querySelector('style').innerHTML}
-        /* Override CSS agar layout sesuai kertas */
-        body { background:#fff; padding: 0; margin: 0; }
-        .app.active, .main, .page.active { display:block !important; }
-        .page { display: none; }
-        .page.active { display: block; }
-        /* Pastikan kop muncul */
-        .print-header { display:block !important; }
-        .print-footer { display:flex !important; }
-      </style>
-    </head>
-    <body>
-      ${$('printHeader').outerHTML}
-      <div class="content">${$('contentArea').innerHTML}</div>
-      ${$('printFooter').outerHTML}
-    </body>
-    </html>
-  `;
+    const sub=
+      ACTIVE_PAGE==='presensi'   ? ` · Periode: ${monthName(+PRES_MONTH)} ${PRES_YEAR}` :
+      ACTIVE_PAGE==='pembayaran' ? ` · Periode: ${monthName(+PAY_MONTH)} 2026` :
+      ACTIVE_PAGE==='kalender'   ? ` · Periode: ${monthName(+CAL_MONTH)} ${CAL_YEAR}` :
+      (ACTIVE_PAGE==='database'&&DB_TAB==='jadwal') ? ` · Periode: ${monthName(+JADWAL_MONTH)} ${JADWAL_YEAR}` : '';
+    $('printMeta').textContent='Dicetak: '+new Date().toLocaleString('id-ID')+sub;
 
-  // 3. Buka jendela baru (Tab baru)
-  const printWindow = window.open('', '_blank');
-  if(!printWindow) return alert('Popup diblokir browser. Izinkan popup untuk mencetak.');
-  
-  printWindow.document.write(printContent);
-  printWindow.document.close();
-
-  // 4. Salin nilai-nilai input/select/textarea dari halaman utama ke tab baru
-  const originalInputs = document.querySelectorAll('input, select, textarea');
-  const newInputs = printWindow.document.querySelectorAll('input, select, textarea');
-  originalInputs.forEach((inp, idx) => { if(newInputs[idx]) newInputs[idx].value = inp.value; });
-
-  // 5. Tunggu semua gambar (logo) selesai dimuat, lalu print
-  const images = printWindow.document.querySelectorAll('img');
-  let loaded = 0;
-  const total = images.length;
-  
-  const triggerPrint = () => {
-    printWindow.focus();
-    printWindow.print();
-    printWindow.close();
-  };
-
-  if(total === 0) {
-    setTimeout(triggerPrint, 500);
-  } else {
-    images.forEach(img => {
-      if(img.complete) { loaded++; if(loaded === total) triggerPrint(); }
-      else {
-        img.onload = () => { loaded++; if(loaded === total) triggerPrint(); };
-        img.onerror = () => { loaded++; if(loaded === total) triggerPrint(); };
-      }
-    });
-  }
+    setTimeout(()=>window.print(),500);
+  }catch(e){ console.error('printPage',e); alert('Print error: '+e.message); }
 }
 
 // INIT
