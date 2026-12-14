@@ -830,7 +830,37 @@ function saveAtletForm(id){
   else { if(DB.athletes.some(x=>x.name.toLowerCase()===name.toLowerCase())) return alert('Nama sudah ada'); DB.athletes.push({...data,id:generateAthleteId(),approved:true,createdAt:new Date().toISOString()}); }
   saveDB(); closeModal('modal-form'); renderDatabase();
 }
-async function deleteAtlet(id){ const a=getAthlete(id); if(!a||!await askConfirm(`Hapus atlet "${a.name}"?\n\nSemua data terkait akan dihapus.`)) return; DB.athletes=DB.athletes.filter(x=>x.id!==id); ['attendance','fieldPayments','monthlyPayments','progress'].forEach(k=>DB[k]=DB[k].filter(x=>x.athleteId!==id)); saveDB(); renderDatabase(); }
+async function deleteAtlet(id){ 
+  const a=getAthlete(id); 
+  if(!a || !await askConfirm(`Hapus atlet "${a.name}"?\n\nSemua data terkait (termasuk akun login) akan dihapus permanen.`)) return; 
+
+  showLoading('Menghapus data...', 'Membersihkan akun dan riwayat');
+  try {
+    // 1. Coba hapus akun login di Supabase jika atlet punya akun
+    // Catatan: field auth_user_id harus ada di tabel DB.athletes
+    if (a.authUserId) {
+      const { data, error } = await sb.functions.invoke('reset-password', {
+        body: { action: 'delete_user', user_id: a.authUserId }
+      });
+      // Jika error karena user tidak ditemukan di auth, kita biarkan lanjut hapus data lokal
+      if (error && !error.message.includes('User not found')) {
+         console.warn('Gagal hapus akun auth:', error.message);
+      }
+    }
+
+    // 2. Hapus data dari database aplikasi (Supabase tabel public)
+    DB.athletes = DB.athletes.filter(x=>x.id!==id); 
+    ['attendance','fieldPayments','monthlyPayments','progress'].forEach(k=>DB[k]=DB[k].filter(x=>x.athleteId!==id)); 
+    saveDB(); 
+    
+    renderDatabase();
+  } catch (e) {
+    console.error(e);
+    alert('Terjadi kesalahan saat menghapus: ' + e.message);
+  } finally {
+    hideLoading();
+  }
+}
 
 function renderDbPelatih(){
   const data=sortFilterData('pelatih',DB.coaches);
