@@ -746,13 +746,19 @@ function renderKalender(){
 
 function openEventForm(id){
   const e = id ? DB.events.find(x=>x.id===id) : {title:'',date:new Date().toISOString().slice(0,10),endDate:'',location:DB.settings.defaultLocation,description:'',type:'Event'};
+  
   showFormModal(id ? 'Edit Event' : 'Tambah Event', `
     <div class="form-grid">
       <div class="field"><label>Nama Event *</label><input id="f_ev_title" value="${esc(e.title)}"></div>
       <div class="field"><label>Jenis *</label><select id="f_ev_type"><option value="Event"${e.type==='Event'?' selected':''}>Event / Turnamen</option><option value="Latihan"${e.type==='Latihan'?' selected':''}>Latihan Tambahan</option></select></div>
       <div class="field"><label>Tanggal Mulai *</label><input type="date" id="f_ev_date" value="${e.date}"></div>
       <div class="field"><label>Tanggal Selesai (Opsional)</label><input type="date" id="f_ev_enddate" value="${e.endDate||''}"></div>
-      <div class="field"><label>Lokasi</label><input id="f_ev_loc" value="${esc(e.location||'')}"></div>
+      <div class="field"><label>Lokasi</label>
+        <select id="f_ev_loc">
+          <option value="">— Pilih Lokasi —</option>
+          ${DB.settings.locations.map(l=>`<option value="${esc(l)}"${e.location===l?' selected':''}>${esc(l)}</option>`).join('')}
+        </select>
+      </div>
     </div>
     <div class="field"><label>Deskripsi</label><textarea id="f_ev_desc" rows="2">${esc(e.description||'')}</textarea></div>
   `, `
@@ -760,7 +766,6 @@ function openEventForm(id){
     <button class="btn btn-primary btn-sm" onclick="saveEventForm(${id?`'${id}'`:'null'})">💾 Simpan</button>
   `);
 }
-
 function saveEventForm(id){
   const title = $('f_ev_title').value.trim();
   const date = $('f_ev_date').value;
