@@ -1420,31 +1420,35 @@ function downloadTemplate(){
 async function printPage(){
   const yakin = await askConfirm('Apakah Anda ingin mencetak halaman ini sekarang?');
   if(!yakin) return;
-  try{
-    const wide=(ACTIVE_PAGE==='presensi'&&PRES_TAB==='rekap')
-            ||(ACTIVE_PAGE==='database'&&DB_TAB==='atlet')
-            ||(ACTIVE_PAGE==='pembayaran'&&PAY_TAB==='rekap');
-    let ps=$('pageStyle');
-    if(!ps){ ps=document.createElement('style'); ps.id='pageStyle'; document.head.appendChild(ps); }
-    ps.textContent=`@page{size:A4 ${wide?'landscape':'portrait'};margin:12mm 10mm 14mm 10mm}`;
 
-    const logo=DB.settings.clubLogo, pl=$('printLogo');
-    pl.style.display=logo?'block':'none';
-    if(logo) pl.src=logo;
-    $('printClubName').textContent=$('printFooterLeft').textContent=DB.settings.clubName;
-    $('printClubAddr').textContent=DB.settings.clubAddress;
-    $('printTitle').textContent=(PAGE_LABELS[ACTIVE_PAGE]||ACTIVE_PAGE).toUpperCase();
-    $('printFooterRight').textContent='FutsalClub App';
+  // 1. Pindahkan kop surat ke atas isi aplikasi
+  document.body.insertBefore($('printHeader'), $('app'));
 
-    const sub=
-      ACTIVE_PAGE==='presensi'   ? ` · Periode: ${monthName(+PRES_MONTH)} ${PRES_YEAR}` :
-      ACTIVE_PAGE==='pembayaran' ? ` · Periode: ${monthName(+PAY_MONTH)} 2026` :
-      ACTIVE_PAGE==='kalender'   ? ` · Periode: ${monthName(+CAL_MONTH)} ${CAL_YEAR}` :
-      (ACTIVE_PAGE==='database'&&DB_TAB==='jadwal') ? ` · Periode: ${monthName(+JADWAL_MONTH)} ${JADWAL_YEAR}` : '';
-    $('printMeta').textContent='Dicetak: '+new Date().toLocaleString('id-ID')+sub;
+  // 2. Ukuran kertas: landscape untuk tabel lebar
+  const wide = (ACTIVE_PAGE==='presensi' && PRES_TAB==='rekap')
+            || (ACTIVE_PAGE==='database' && DB_TAB==='atlet')
+            || (ACTIVE_PAGE==='pembayaran' && PAY_TAB==='rekap');
+  let ps = $('pageStyle');
+  if(!ps){ ps = document.createElement('style'); ps.id='pageStyle'; document.head.appendChild(ps); }
+  ps.textContent = `@page{size:A4 ${wide?'landscape':'portrait'};margin:12mm 10mm 14mm 10mm}`;
 
-    setTimeout(()=>window.print(),500);
-  }catch(e){ console.error('printPage',e); alert('Print error: '+e.message); }
+  // 3. Isi kop surat
+  const logo = DB.settings.clubLogo, pl = $('printLogo');
+  pl.style.display = logo ? 'block' : 'none';
+  if(logo) pl.src = logo;
+  $('printClubName').textContent = $('printFooterLeft').textContent = DB.settings.clubName;
+  $('printClubAddr').textContent = DB.settings.clubAddress;
+  $('printTitle').textContent = (PAGE_LABELS[ACTIVE_PAGE] || ACTIVE_PAGE).toUpperCase();
+  $('printFooterRight').textContent = 'FutsalClub App';
+
+  const sub =
+    ACTIVE_PAGE==='presensi'   ? ` · Periode: ${monthName(+PRES_MONTH)} ${PRES_YEAR}` :
+    ACTIVE_PAGE==='pembayaran' ? ` · Periode: ${monthName(+PAY_MONTH)} 2026` :
+    ACTIVE_PAGE==='kalender'   ? ` · Periode: ${monthName(+CAL_MONTH)} ${CAL_YEAR}` :
+    (ACTIVE_PAGE==='database' && DB_TAB==='jadwal') ? ` · Periode: ${monthName(+JADWAL_MONTH)} ${JADWAL_YEAR}` : '';
+  $('printMeta').textContent = 'Dicetak: ' + new Date().toLocaleString('id-ID') + sub;
+
+  setTimeout(() => window.print(), 500);
 }
 
 // INIT
