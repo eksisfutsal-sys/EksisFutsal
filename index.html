@@ -1217,20 +1217,26 @@ async function saveSetNominal(){
   
   showLoading('Memperbarui nominal...', 'Menyesuaikan tagihan yang belum lunas');
   
+  // 1. Update pengaturan utama
   Object.assign(DB.settings,{ fieldPayment: newField, monthlyPayment: newMonthly, cutoffDate: parseInt($('set_cutoff').value) || 21 }); 
   
+  // 2. Sinkronisasi semua tagihan bulanan yang statusnya MASIH 'belum'
   DB.monthlyPayments.forEach(p => {
     if (p.status === 'belum') p.amount = newMonthly;
   });
+  
+  // 3. Sinkronisasi semua tagihan lapangan yang statusnya MASIH 'belum'
   DB.fieldPayments.forEach(p => {
     if (p.status === 'belum') p.amount = newField;
   });
 
+  // 4. Simpan ke Database
   saveDB(); 
   
+  // 5. Beri jeda visual
   setTimeout(() => {
     hideLoading();
-    alert('✅ Nominal dan tagihan yang belum lunas berhasil diperbarui'); 
+    alert('✅ Nominal di pengaturan dan semua tagihan berstatus "Belum" berhasil diperbarui'); 
   }, 1500);
 }
 
