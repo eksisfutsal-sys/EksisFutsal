@@ -41,7 +41,8 @@ input,select,textarea{font-family:inherit;font-size:13.5px}
 .nav-item:hover{background:#1E293B;color:#fff}.nav-item.active{background:var(--pri);color:#fff;font-weight:600}.nav-item .ico{width:16px;text-align:center;font-size:14px}
 .sidebar-user{margin-top:auto;padding:14px;border-top:1px solid #1E293B;display:flex;align-items:center;gap:9px}
 .avatar{width:34px;height:34px;border-radius:50%;background:var(--pri);display:grid;place-items:center;color:#fff;font-weight:700;font-size:11.5px;flex-shrink:0}
-.sidebar-user .name{color:#fff;font-weight:600;font-size:12px}.sidebar-user .role{color:#64748B;font-size:10px}
+.sidebar-user .name{color:#fff;font-weight:600;font-size:12px}
+.side-pass{margin:0 14px 12px;padding:8px 10px;border:1px solid #334155;background:transparent;color:#CBD5E1;border-radius:8px;font-size:12px;cursor:pointer;text-align:left}.side-pass:hover{background:#1E293B;color:#fff}.sidebar-user .role{color:#64748B;font-size:10px}
 .main{display:flex;flex-direction:column;min-height:100vh;min-width:0}
 .topbar{background:#fff;border-bottom:1px solid var(--bdr);padding:12px 22px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:20;gap:10px;flex-wrap:wrap}
 .page-title{font-size:16px;font-weight:800}.page-title .crumb{color:var(--mut);font-weight:500;font-size:12px}
@@ -119,11 +120,9 @@ td{padding:9px 11px;border-bottom:1px solid #F1F5F9;vertical-align:middle}tr:las
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   html,body{background:#fff!important;color:#0F172A;font-size:9.5pt;line-height:1.4}
 
-  /* ---- sembunyikan elemen layar ---- */
   .sidebar,.topbar,.sheet-bar,.tabs,.toolbar,.no-print,.modal-bg,.btn,
   .sidebar-overlay,.mobile-menu-btn,.loading-overlay,.uidlg-bg,.notice,.notice-green{display:none!important}
 
-  /* ---- tampilkan halaman aktif saja ---- */
   .app.active,.main{display:block!important;min-height:0!important}
   .content{padding:0!important}
   .page{display:none!important}
@@ -132,7 +131,6 @@ td{padding:9px 11px;border-bottom:1px solid #F1F5F9;vertical-align:middle}tr:las
   .print-only{display:inline!important}
   td.print-only,th.print-only{display:table-cell!important}
 
-  /* ---- KOP SURAT (Logo di kiri, Teks di tengah) ---- */
   .print-header{display:block!important;position:static;margin:0 0 7mm;padding:0;border:0;background:none}
   .print-header-inner{position:relative;display:flex;align-items:center;justify-content:center;gap:12px;min-height:68px;padding-bottom:8px;border-bottom:4px double #047857;text-align:center}
   .print-header-inner>div{flex:1;padding:0 64px;text-align:center}
@@ -143,7 +141,6 @@ td{padding:9px 11px;border-bottom:1px solid #F1F5F9;vertical-align:middle}tr:las
   .print-title::after{content:"";display:block;width:64px;height:3px;background:#10B981;margin:5px auto 0;border-radius:2px}
   .print-meta{text-align:center;font-size:8.5pt;color:#64748B;margin-top:5px}
 
-  /* ---- KARTU & RINGKASAN ---- */
   .card,.stat,.info-card,.summary-item{box-shadow:none!important;border:1px solid #CBD5E1!important;border-radius:5px!important;background:#fff!important}
   .card{margin-bottom:8px;overflow:visible!important}
   .card-head{padding:6px 10px;border-bottom:1px solid #CBD5E1;background:#F0FDF4!important}
@@ -155,7 +152,6 @@ td{padding:9px 11px;border-bottom:1px solid #F1F5F9;vertical-align:middle}tr:las
   .two-col,.form-grid{display:block!important}
   .info-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 
-  /* ---- TABEL ---- */
   table{width:100%;border-collapse:collapse;font-size:8.5pt;margin:0}
   thead{display:table-header-group}
   tr{break-inside:avoid;page-break-inside:avoid}
@@ -165,7 +161,6 @@ td{padding:9px 11px;border-bottom:1px solid #F1F5F9;vertical-align:middle}tr:las
   .empty{padding:14px;text-align:center;color:#64748B}
   .empty .em{display:none}
 
-  /* ---- LENCANA / PILL ---- */
   .pill,.badge{display:inline-block;padding:1px 7px;border-radius:10px;font-size:7.5pt;font-weight:700;border:1px solid transparent}
   .pill-green,.badge-green{background:#D1FAE5!important;color:#065F46!important;border-color:#6EE7B7!important}
   .pill-red,.badge-red{background:#FEE2E2!important;color:#991B1B!important;border-color:#FCA5A5!important}
@@ -173,7 +168,6 @@ td{padding:9px 11px;border-bottom:1px solid #F1F5F9;vertical-align:middle}tr:las
   .pill-blue,.badge-blue{background:#DBEAFE!important;color:#1E40AF!important;border-color:#93C5FD!important}
   .pill-gray,.badge-gray{background:#F1F5F9!important;color:#334155!important;border-color:#CBD5E1!important}
 
-  /* ---- PROGRES & AKUN SISWA ---- */
   .progress-bar{height:6px;background:#E2E8F0!important;border-radius:6px}
   .progress-fill{background:#10B981!important;border-radius:6px}
   .student-hero{background:#ECFDF5!important;color:#0F172A!important;border:1px solid #A7F3D0;border-left:5px solid #10B981;border-radius:6px;padding:10px 14px;margin-bottom:8px;break-inside:avoid}
@@ -185,14 +179,11 @@ td{padding:9px 11px;border-bottom:1px solid #F1F5F9;vertical-align:middle}tr:las
   .info-card::after{width:3px}
   .log-item{padding:4px 0}
 
-  /* ---- KALENDER ---- */
   .page.active [style*="repeat(7,1fr)"]{gap:2px!important}
 
-  /* ---- FOOTER (dicetak sekali di akhir dokumen) ---- */
   .print-footer{display:flex!important;position:static;justify-content:space-between;margin-top:8mm;padding-top:5px;border-top:1px solid #CBD5E1;font-size:8pt;color:#64748B}
 }
 
-/* Nomor halaman (Chrome/Edge terbaru; browser lain mengabaikan) */
 @page{@bottom-center{content:"Halaman " counter(page) " dari " counter(pages);font-size:8pt;color:#64748B}}
 
 @media(max-width:900px){
@@ -244,7 +235,7 @@ td{padding:9px 11px;border-bottom:1px solid #F1F5F9;vertical-align:middle}tr:las
   </div>
   <div class="auth-form-wrap"><div class="auth-form">
     <h2>Masuk</h2><p class="sub">Login sesuai akun Anda</p>
-    <div class="field"><label>Email</label><input type="email" id="loginUsername" placeholder="nama@email.com" autocomplete="username"></div>
+    <div class="field"><label>Email / ID Atlet</label><input type="text" id="loginUsername" placeholder="nama@email.com atau ID" autocomplete="username"></div>
     <div class="field"><label>Password</label><input type="password" id="loginPassword" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()"></div>
     <button class="btn btn-primary btn-full" onclick="doLogin()">Masuk →</button>
     <div style="text-align:center; margin-top:12px; font-size:11.5px; color:#64748B; background:#F8FAFC; padding:8px; border-radius:6px; border:1px dashed #CBD5E1;">
@@ -261,7 +252,7 @@ td{padding:9px 11px;border-bottom:1px solid #F1F5F9;vertical-align:middle}tr:las
     <div class="brand-foot">© 2026 FutsalClub App</div>
   </div>
   <div class="auth-form-wrap"><div class="auth-form" style="max-width:460px">
-    <h2>Daftar Akun Atlet</h2><p class="sub">KU otomatis sesuai tahun lahir.</p>
+    <h2>Daftar Akun Atlet</h2><p class="sub">KU otomatis sesuai tahun lahir. Akun akan menggunakan ID Atlet & password default 123456.</p>
     <div class="form-grid">
       <div class="field"><label>Nama Lengkap *</label><input id="regName" placeholder="Sesuai akta"></div>
       <div class="field"><label>Jenis Kelamin *</label><select id="regGender"><option value="L">Laki-laki</option><option value="P">Perempuan</option></select></div>
@@ -271,12 +262,6 @@ td{padding:9px 11px;border-bottom:1px solid #F1F5F9;vertical-align:middle}tr:las
       <div class="field"><label>HP Orang Tua *</label><input id="regParentPhone" placeholder="08xx"></div>
     </div>
     <div class="field"><label>Alamat</label><textarea id="regAddress" rows="2"></textarea></div>
-    <div class="field"><label>Email * (untuk login)</label><input type="email" id="regEmail" placeholder="nama@email.com" autocomplete="email"></div>
-    <div class="notice-green" style="margin-bottom:11px"><b>🎯 Login memakai Email</b><br>Nama lengkap harus unik. Jika sudah dipakai, tambahkan inisial.</div>
-    <div class="form-grid">
-      <div class="field"><label>Password *</label><input type="password" id="regPassword" placeholder="Min 6 karakter"></div>
-      <div class="field"><label>Ulangi Password *</label><input type="password" id="regPassword2"></div>
-    </div>
     <button class="btn btn-primary btn-full" onclick="doRegister()">Daftar Sekarang</button>
     <div class="auth-link">Sudah punya akun? <a onclick="showScreen('loginScreen')">Login</a></div>
   </div></div>
@@ -288,6 +273,7 @@ td{padding:9px 11px;border-bottom:1px solid #F1F5F9;vertical-align:middle}tr:las
     <div class="sidebar-logo"><div class="logo-icon" id="sideLogoIcon">⚽</div><span id="sideLogoText">FutsalClub</span></div>
     <div class="nav-group" id="navGroup"></div>
     <div class="sidebar-user"><div class="avatar" id="userAvatar">SA</div><div><div class="name" id="userName">-</div><div class="role" id="userRole">-</div></div></div>
+    <button type="button" class="side-pass" onclick="openChangePassword()">🔑 Ganti Password</button>
   </aside>
   <div class="main">
     <header class="topbar">
@@ -342,6 +328,7 @@ let ROLE_ACCESS={superadmin:['dashboard','kalender','database','presensi','progr
 const ROLE_LABELS={superadmin:'Super Admin',coach:'Pelatih',fieldadmin:'Admin Lapangan',payadmin:'Admin Pembayaran',athlete:'Atlet'};
 const PAGE_LABELS={dashboard:'Dashboard',kalender:'Kalender Program',database:'Database',presensi:'Presensi',progres:'Progres Latihan',pembayaran:'Pembayaran',akunsiswa:'Akun Siswa',setting:'Setting'};
 const PAGE_ICONS={dashboard:'🏠',kalender:'📅',database:'👥',presensi:'✅',progres:'📈',pembayaran:'💰',akunsiswa:'🎓',setting:'⚙️'};
+const EMAIL_DOMAIN='@futsalclub.local';
 
 // === HELPER LOADING ===
 function showLoading(txt='Memuat data...',sub='Mohon tunggu sebentar'){
@@ -388,8 +375,8 @@ const t5=v=>v?String(v).slice(0,5):'';
 
 const SYNC=[
   {t:'athletes',key:'athletes',roles:['superadmin'],conflict:'id',ord:['created_at','id'],
-   row:a=>({id:a.id,name:a.name,gender:a.gender||null,birth_place:a.birthPlace||null,birth_date:a.birthDate||null,school:a.school||null,parent_phone:a.parentPhone||null,address:a.address||null,status:a.status||'Aktif',approved:!!a.approved,join_date:a.joinDate||new Date().toISOString().slice(0,10)}),
-   from:r=>({id:r.id,name:r.name,gender:r.gender||'L',birthPlace:r.birth_place||'',birthDate:r.birth_date||'',ku:r.ku,status:r.status,school:r.school||'',parentPhone:r.parent_phone||'',address:r.address||'',approved:r.approved,joinDate:r.join_date,createdAt:r.created_at})},
+   row:a=>({id:a.id,name:a.name,gender:a.gender||null,birth_place:a.birthPlace||null,birth_date:a.birthDate||null,school:a.school||null,parent_phone:a.parentPhone||null,address:a.address||null,status:a.status||'Aktif',approved:!!a.approved,join_date:a.joinDate||new Date().toISOString().slice(0,10),auth_user_id:a.authUserId||null}),
+   from:r=>({id:r.id,name:r.name,gender:r.gender||'L',birthPlace:r.birth_place||'',birthDate:r.birth_date||'',ku:r.ku,status:r.status,school:r.school||'',parentPhone:r.parent_phone||'',address:r.address||'',approved:r.approved,joinDate:r.join_date,createdAt:r.created_at,authUserId:r.auth_user_id||null})},
   {t:'coaches',key:'coaches',roles:['superadmin'],conflict:'id',ord:['created_at','id'],
    row:c=>({id:c.id,name:c.name,phone:c.phone||null,specialization:c.specialization||null,status:c.status||'Aktif'}),
    from:r=>({id:r.id,name:r.name,phone:r.phone||'',specialization:r.specialization||'',status:r.status})},
@@ -556,7 +543,9 @@ async function bootAfterAuth(user){
   if(!await loadAll()) return fail('Silakan coba login lagi.');
   await loadPermissions();
   if(athleteId) CURRENT_USER=DB.athletes.find(x=>x.id===athleteId)||CURRENT_USER;
-  applySettingsToUI(); hideLoading(); enterApp(); return true;
+  applySettingsToUI(); hideLoading(); enterApp();
+  if(user.user_metadata?.must_change_password===true) forcePasswordChange();
+  return true;
 }
 async function loadPublicSettings(){
   if(!sb) return;
@@ -566,10 +555,15 @@ async function doLogin(){
   const u=$('loginUsername').value.trim(), p=$('loginPassword').value;
   if(!sb) return alert('Supabase belum dikonfigurasi (isi SUPABASE_URL dan SUPABASE_ANON_KEY).');
   if(!u||!p) return alert('Isi email & password');
+  
+  // Jika user mengetik ID Atlet (7 digit angka) dan tidak ada @, ubah ke email semu
+  let email = u;
+  if(!u.includes('@')) email = u + EMAIL_DOMAIN;
+  
   showLoading('Autentikasi...','Memeriksa akun Anda');
   try{
-    const r=await sb.auth.signInWithPassword({email:u,password:p});
-    if(r.error){ hideLoading(); return alert('❌ '+(r.error.message==='Invalid login credentials'?'Email atau password salah':r.error.message)); }
+    const r=await sb.auth.signInWithPassword({email:email,password:p});
+    if(r.error){ hideLoading(); return alert('❌ '+(r.error.message==='Invalid login credentials'?'Email/ID atau password salah':r.error.message)); }
     showLoading('Memuat data...','Mengambil atlet, jadwal, presensi, dll.');
     await bootAfterAuth(r.data.user);
   }catch(e){ hideLoading(); alert('❌ '+e.message); }
@@ -586,25 +580,36 @@ function applySettingsToUI(){
   document.querySelectorAll('.logo-icon').forEach(el=>{ el.style.backgroundImage=logo?`url(${logo})`:''; el.textContent=logo?'':'⚽'; });
   if($('loginHeroContainer')) $('loginHeroContainer').innerHTML=DB.settings.loginHero||'';
 }
+// Panggil Edge Function 'reset-password' dan tampilkan pesan error asli dari server
+async function callEdge(body){
+  const { data, error } = await sb.functions.invoke('reset-password', { body });
+  if(error){
+    let msg=error.message;
+    try{ const j=await error.context?.json?.(); if(j?.error) msg=j.error; }catch(e){}
+    throw new Error(msg);
+  }
+  if(data?.error) throw new Error(data.error);
+  return data;
+}
 async function doRegister(){
-  const name=$('regName').value.trim(), email=$('regEmail').value.trim(), bd=$('regBirthDate').value, phone=$('regParentPhone').value.trim(), p1=$('regPassword').value, p2=$('regPassword2').value;
+  const name=$('regName').value.trim(), bd=$('regBirthDate').value, phone=$('regParentPhone').value.trim();
   if(!sb) return alert('Supabase belum dikonfigurasi');
-  if(!name||!email||!bd||!phone||!p1) return alert('Isi field bertanda *');
-  if(p1!==p2) return alert('Password tidak sama'); if(p1.length<6) return alert('Password minimal 6 karakter');
+  if(!name||!bd||!phone) return alert('Isi field bertanda *');
   showLoading('Mendaftarkan akun...','Mohon tunggu sebentar');
   try{
-    const r=await sb.auth.signUp({email,password:p1,options:{data:{register_as:'athlete',name,gender:$('regGender').value,birth_place:$('regBirthPlace').value.trim(),birth_date:bd,school:$('regSchool').value.trim(),parent_phone:phone,address:$('regAddress').value.trim()}}});
+    // ID atlet, cek nama unik, dan pembuatan akun dilakukan di server
+    const res=await callEdge({action:'register_athlete',name,gender:$('regGender').value,birth_place:$('regBirthPlace').value.trim(),birth_date:bd,school:$('regSchool').value.trim(),parent_phone:phone,address:$('regAddress').value.trim()});
     hideLoading();
-    if(r.error) return alert('❌ '+(/database error/i.test(r.error.message||'')?'Pendaftaran gagal. Nama lengkap mungkin sudah terdaftar (tambahkan inisial) atau data tidak valid.':r.error.message));
-    if(r.data?.session) try{ await sb.auth.signOut(); }catch(e){}
-    alert(`✅ Pendaftaran Berhasil!\n\nHalo ${name}, data Anda sudah masuk ke sistem kami.\n\n⚠️ STATUS: MENUNGGU PERSETUJUAN ADMIN.\nAnda baru bisa login setelah Admin menyetujui pendaftaran Anda. Silakan cek kembali secara berkala.`);
+    alert(`✅ Pendaftaran Berhasil!\n\nHalo ${name}.\n\n🆔 ID Atlet Anda: ${res.id}\n🔑 Password Awal: 123456\n\n⚠️ STATUS: MENUNGGU PERSETUJUAN ADMIN.\nSetelah disetujui, login dengan ID dan password di atas. Anda akan diminta membuat password baru saat login pertama.`);
     showScreen('loginScreen');
-  }catch(e){ hideLoading(); alert('❌ '+e.message); }
+  }catch(e){ hideLoading(); alert('❌ Pendaftaran gagal: '+e.message); }
 }
 async function logout(){
   const yakin = await askConfirm('Apakah Anda yakin ingin keluar dari aplikasi?');
   if(!yakin) return;
-
+  await doLogout();
+}
+async function doLogout(){
   try{ await sb.auth.signOut(); }catch(e){}
   CURRENT_USER=REAL_ROLE=null; CURRENT_ROLE='superadmin'; SNAP={}; DB=emptyDB();
   $('app').classList.remove('active'); $('loginScreen').style.display='grid'; $('loginUsername').value=$('loginPassword').value='';
@@ -819,43 +824,40 @@ function openAtletForm(id){
     <div class="field"><label>Asal Sekolah</label><input id="f_atl_school" value="${esc(a.school||'')}"></div>
     <div class="field"><label>HP Orang Tua *</label><input id="f_atl_phone" value="${esc(a.parentPhone||'')}"></div>
     <div class="field"><label>Status</label><select id="f_atl_status"><option${a.status==='Aktif'?' selected':''}>Aktif</option><option${a.status==='Off'?' selected':''}>Off</option></select></div>
-    <div class="field"><label>Email Login (Opsional)</label><input type="email" id="f_atl_email" placeholder="Kosongkan jika tanpa akun"></div>
-    <div class="field"><label>Password Login (Opsional)</label><input type="text" id="f_atl_pass" placeholder="Min 6 karakter"></div>
+    ${!id?`<div class="field"><label>Buat Akun Login (Opsional)</label><select id="f_atl_create"><option value="no">Tidak (hanya data profil)</option><option value="yes">Ya (ID otomatis, password 123456)</option></select></div>`:''}
     </div>
     <div class="field"><label>Alamat</label><textarea id="f_atl_addr" rows="2">${esc(a.address||'')}</textarea></div>
-    <div class="notice" style="margin-top:8px">ℹ️ Jika Email & Password diisi, sistem akan otomatis membuatkan akun login untuk atlet ini.</div>`,
+    <div class="notice" style="margin-top:8px">ℹ️ Jika "Buat Akun Login" dipilih Ya, sistem akan otomatis membuat akun login menggunakan ID Atlet & password default 123456.</div>`,
     `<button class="btn btn-outline btn-sm" onclick="closeModal('modal-form')">Batal</button><button class="btn btn-primary btn-sm" onclick="saveAtletForm(${id?`'${id}'`:'null'})">💾 Simpan</button>`,true);
 }
 async function saveAtletForm(id){
   const name=$('f_atl_name').value.trim(), bd=$('f_atl_bd').value, phone=$('f_atl_phone').value.trim();
-  const email=$('f_atl_email').value.trim(), pass=$('f_atl_pass').value;
-  
   if(!name||!bd||!phone) return alert('Isi Nama, Tgl Lahir, HP Ortu');
-  if((email && !pass) || (!email && pass)) return alert('Email dan Password harus diisi keduanya (atau dikosongkan keduanya).');
-
+  
   const data={name,gender:$('f_atl_gender').value,birthPlace:$('f_atl_bp').value.trim(),birthDate:bd,ku:calcKU(bd),joinDate:$('f_atl_join').value,school:$('f_atl_school').value.trim(),parentPhone:phone,address:$('f_atl_addr').value.trim(),status:$('f_atl_status').value};
   
   showLoading('Menyimpan data...', 'Memproses form');
   try {
-    if(!id && email && pass) {
-      // Buat akun baru via Edge Function
-      const { data: authData, error } = await sb.functions.invoke('reset-password', {
-        body: { action: 'create_user', email, password: pass, role: 'athlete', name: name }
-      });
-      if(error || (authData && authData.error)) throw new Error(error?.message || authData?.error);
-      
-      if(authData.user_id) data.authUserId = authData.user_id;
-    }
-
-    if(id) Object.assign(getAthlete(id),data);
-    else { 
+    if(!id) {
       if(DB.athletes.some(x=>x.name.toLowerCase()===name.toLowerCase())) throw new Error('Nama sudah ada'); 
-      DB.athletes.push({...data,id:generateAthleteId(),approved:true,createdAt:new Date().toISOString()}); 
+      const newId = generateAthleteId();
+      data.id = newId;
+      data.approved = true;
+      data.createdAt = new Date().toISOString();
+      
+      // Jika admin memilih untuk membuatkan akun login
+      if($('f_atl_create').value === 'yes') {
+        const email = newId + EMAIL_DOMAIN;
+        const pass = '123456';
+        const authData = await callEdge({ action: 'create_user', email: email, password: pass, role: 'athlete', name: name });
+        data.authUserId = authData.user_id;
+      }
+      DB.athletes.push(data);
+    } else {
+      Object.assign(getAthlete(id),data);
     }
-    saveDB(); 
-    closeModal('modal-form'); 
-    renderDatabase();
-    alert('✅ Atlet berhasil disimpan');
+    saveDB(); closeModal('modal-form'); renderDatabase();
+    alert('✅ Atlet berhasil disimpan' + (!id ? '.\n' + (data.authUserId ? 'Akun login dibuat dengan ID '+data.id+' & password 123456.' : 'Atlet tidak memiliki akun login.') : ''));
   } catch(e) {
     alert('❌ Gagal menyimpan atlet:\n' + e.message);
   } finally {
@@ -869,12 +871,8 @@ async function deleteAtlet(id){
   showLoading('Menghapus data...', 'Membersihkan akun dan riwayat');
   try {
     if (a.authUserId) {
-      const { data, error } = await sb.functions.invoke('reset-password', {
-        body: { action: 'delete_user', user_id: a.authUserId }
-      });
-      if (error && !error.message.includes('User not found')) {
-         console.warn('Gagal hapus akun auth:', error.message);
-      }
+      try{ await callEdge({ action: 'delete_user', user_id: a.authUserId }); }
+      catch(e){ if(!/not found/i.test(e.message)) console.warn('Gagal hapus akun auth:', e.message); }
     }
     DB.athletes = DB.athletes.filter(x=>x.id!==id); 
     ['attendance','fieldPayments','monthlyPayments','progress'].forEach(k=>DB[k]=DB[k].filter(x=>x.athleteId!==id)); 
@@ -920,10 +918,7 @@ async function savePelatihForm(id){
   showLoading('Menyimpan data...', 'Memproses form');
   try {
     if(!id && email && pass) {
-      const { data: authData, error } = await sb.functions.invoke('reset-password', {
-        body: { action: 'create_user', email, password: pass, role: 'coach', name: name }
-      });
-      if(error || (authData && authData.error)) throw new Error(error?.message || authData?.error);
+      const authData = await callEdge({ action: 'create_user', email, password: pass, role: 'coach', name: name });
     }
 
     if(id) Object.assign(getCoach(id),d); 
@@ -1125,6 +1120,28 @@ function updateRekapMonthly(athId,val){ const m=DB.monthlyPayments.find(p=>p.ath
 
 // AKUN SISWA
 const setAkunAthlete=id=>{ AKUN_ATHLETE_ID=id; renderAkunSiswa(); };
+// Ringkasan progres: nilai TERBARU tiap item (lintas bulan). Persentase maksimum 100%.
+function progressSummary(athId){
+  const latest={};
+  DB.progress.forEach(p=>{
+    if(p.athleteId!==athId||!p.score||p.score==='Belum Dinilai') return;
+    const k=(+p.year||0)*100+(+p.month||0), cur=latest[p.item];
+    if(!cur||k>=cur._k) latest[p.item]={score:p.score,note:p.note,_k:k};
+  });
+  const names=[...new Set(DB.curriculum.flatMap(c=>c.items.map(i=>i.name)))];
+  const scored=names.filter(n=>latest[n]).length;
+  const pct=names.length?Math.min(100,Math.round(scored/names.length*100)):0;
+  const catSummary={};
+  DB.curriculum.forEach(cat=>{
+    const freq={};
+    cat.items.forEach(it=>{ const s=latest[it.name]?.score; if(s) freq[s]=(freq[s]||0)+1; });
+    const top=Object.entries(freq).sort((a,b)=>b[1]-a[1])[0];
+    if(top) catSummary[cat.category]=top[0];
+  });
+  const perlu=names.filter(n=>latest[n]?.score==='Perlu Latihan').join(', ');
+  const rekom=names.filter(n=>latest[n]?.note&&latest[n].note.trim()).map(n=>latest[n].note.trim()).join(' | ');
+  return {pct,scored,total:names.length,catSummary,perlu,rekom};
+}
 function renderAkunSiswa(){
   const el=$('page-akunsiswa'); let ath;
   if(CURRENT_ROLE==='athlete'&&CURRENT_USER?.id) ath=getAthlete(CURRENT_USER.id);
@@ -1147,10 +1164,10 @@ function renderAkunSiswa(){
 
   const att=DB.attendance.filter(a=>a.athleteId===ath.id), h=att.filter(a=>a.status==='hadir').length, iz=att.filter(a=>a.status==='izin').length, al=att.filter(a=>a.status==='alpa').length;
   const paid=allP.filter(p=>p.status==='lunas').reduce((s,p)=>s+p.amount,0), due=allP.filter(p=>p.status==='belum').reduce((s,p)=>s+p.amount,0);
-  const prog=DB.progress.filter(p=>p.athleteId===ath.id), totIt=DB.curriculum.reduce((s,c)=>s+c.items.length,0), scd=prog.filter(p=>p.score&&p.score!=='Belum Dinilai').length, pct=totIt?Math.round(scd/totIt*100):0;
+  const prog=DB.progress.filter(p=>p.athleteId===ath.id), totIt=DB.curriculum.reduce((s,c)=>s+c.items.length,0), scd=prog.filter(p=>p.score&&p.score!=='Belum Dinilai').length, pct=progressSummary(ath.id).pct;
   const today=new Date(), upc=DB.schedules.filter(s=>new Date(s.date)>=today).sort((a,b)=>new Date(a.date)-new Date(b.date)), init=ath.name.split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase();
   
-  let html=CURRENT_ROLE==='superadmin'?`<div class="toolbar no-print"><select onchange="setAkunAthlete(this.value)">${DB.athletes.filter(a=>a.approved).map(a=>`<option value="${a.id}"${AKUN_ATHLETE_ID===a.id?' selected':''}>${esc(a.name)} (${a.ku})</option>`).join('')}</select><button class="btn btn-wa btn-sm" onclick="generateWA('${ath.id}')">💬 Kirim Tagihan WA</button><button class="btn btn-outline btn-sm" onclick="printPage()">🖨️ Print</button></div>`:'';
+  let html=CURRENT_ROLE==='superadmin'?`<div class="toolbar no-print"><select onchange="setAkunAthlete(this.value)">${DB.athletes.filter(a=>a.approved).map(a=>`<option value="${a.id}"${AKUN_ATHLETE_ID===a.id?' selected':''}>${esc(a.name)} (${a.ku})</option>`).join('')}</select><button class="btn btn-wa btn-sm" onclick="generateWA('${ath.id}')">💬 Kirim Tagihan WA</button><button class="btn btn-outline btn-sm" onclick="printPage()">🖨️ Print</button></div>`:(CURRENT_ROLE==='athlete'?`<div class="toolbar no-print"><button class="btn btn-outline btn-sm" onclick="openChangePassword()">🔑 Ganti Password</button></div>`:'');
   
   html+=`<div class="student-hero"><div class="student-hero-inner"><div class="student-avatar">${init}</div><div class="student-hero-info" style="flex:1"><h2>${esc(ath.name)}</h2><div class="meta">${ath.ku} · ${esc(ath.school||'-')} · Bergabung ${fmtDate(ath.joinDate)}</div><div class="student-hero-badges"><span class="badge badge-green">✓ ${ath.status}</span><span class="badge badge-blue">📱 ${esc(ath.parentPhone)}</span></div></div></div></div>
     <div class="info-cards-grid">
@@ -1170,7 +1187,7 @@ function renderAkunSiswa(){
 }
 function confirmAttend(sid,aid,st){ let r=DB.attendance.find(a=>a.scheduleId===sid&&a.athleteId===aid); if(r) r.athleteConfirmed=st; else DB.attendance.push({id:uid(),scheduleId:sid,athleteId:aid,status:'',note:'',athleteConfirmed:st}); saveDB(); renderAkunSiswa(); alert('✅ Konfirmasi terkirim: '+(st==='hadir'?'Hadir':'Tidak Hadir')); }
 
-// === FUNGSI GENERATE WA ===
+// === FUNGSI GENERATE WA (DENGAN DATA PROGRES) ===
 function generateWA(athId){
   const ath = getAthlete(athId);
   if(!ath) return;
@@ -1192,17 +1209,29 @@ function generateWA(athId){
   
   const allP = [...validFieldPays.map(p => ({...p})), ...validMonthlyPays.map(p => ({...p}))];
   const due = allP.filter(p => p.status === 'belum').reduce((s,p) => s + p.amount, 0);
-  
-  let tmpl = DB.settings.waTemplate;
-  if(!tmpl) {
-    tmpl = "Halo Bapak/Ibu Orang Tua dari {nama},\n\nKami dari manajemen {club} ingin menginformasikan bahwa ananda tercatat hadir sebanyak {hadir} sesi.\n\nTotal tunggakan saat ini adalah sebesar {tunggakan}.\n\nMohon kesediaannya untuk melakukan pembayaran. Terima kasih.";
-  }
+
+  // --- Ambil data PROGRES (nilai terbaru per item) ---
+  const ps = progressSummary(ath.id);
+  const pct = ps.pct, catSummary = ps.catSummary;
+  const perluTingkat = ps.perlu || '-', rekomendasi = ps.rekom || '-';
+  const getCat = (key) => {
+    const found = Object.keys(catSummary).find(k => k.toLowerCase().includes(key.toLowerCase()));
+    return found ? catSummary[found] : '-';
+  };
+
+  // Placeholder replacement
+  let tmpl = DB.settings.waTemplate || "Halo Bapak/Ibu Orang Tua dari {nama},\n\nKami dari manajemen {club} ingin menginformasikan bahwa ananda tercatat hadir sebanyak {hadir} sesi.\n\nTotal tunggakan saat ini adalah sebesar {tunggakan}.\n\nMohon kesediaannya untuk melakukan pembayaran. Terima kasih.";
   
   let msg = tmpl
     .replace(/{nama}/g, ath.name)
     .replace(/{club}/g, DB.settings.clubName)
     .replace(/{hadir}/g, h)
-    .replace(/{tunggakan}/g, fmtMoney(due));
+    .replace(/{tunggakan}/g, fmtMoney(due))
+    .replace(/{progres}/g, pct + '%')
+    .replace(/{teknik_dasar}/g, getCat('dasar'))
+    .replace(/{teknik_menyerang}/g, getCat('menyerang'))
+    .replace(/{perlu_tingkat}/g, perluTingkat)
+    .replace(/{rekomendasi}/g, rekomendasi);
   
   const url = `https://wa.me/${phone}?text=${encodeURIComponent(msg)}`;
   window.open(url, '_blank');
@@ -1248,9 +1277,14 @@ function renderSetting(){
         <code>{nama}</code> = Nama Atlet<br>
         <code>{club}</code> = Nama Club<br>
         <code>{hadir}</code> = Total Kehadiran<br>
-        <code>{tunggakan}</code> = Total Sisa Tagihan
+        <code>{tunggakan}</code> = Total Sisa Tagihan<br>
+        <code>{progres}</code> = Persentase Progres<br>
+        <code>{teknik_dasar}</code> = Penilaian Teknik Dasar<br>
+        <code>{teknik_menyerang}</code> = Penilaian Teknik Menyerang<br>
+        <code>{perlu_tingkat}</code> = Aspek Perlu Latihan<br>
+        <code>{rekomendasi}</code> = Catatan Pelatih
       </div>
-      <div class="field"><textarea id="set_wa_template" rows="6">${esc(s.waTemplate || "Halo Bapak/Ibu Orang Tua dari {nama},\n\nKami dari manajemen {club} ingin menginformasikan bahwa ananda tercatat hadir sebanyak {hadir} sesi.\n\nTotal tunggakan saat ini adalah sebesar {tunggakan}.\n\nMohon kesediaannya untuk melakukan pembayaran. Terima kasih.")}</textarea></div>
+      <div class="field"><textarea id="set_wa_template" rows="8">${esc(s.waTemplate || "Halo Bapak/Ibu Orang Tua dari {nama},\n\nKami dari manajemen {club} ingin menginformasikan bahwa ananda tercatat hadir sebanyak {hadir} sesi.\n\nTotal tunggakan saat ini adalah sebesar {tunggakan}.\n\n📈 Progres Latihan: {progres}\n• Teknik Dasar: {teknik_dasar}\n• Teknik Menyerang: {teknik_menyerang}\n• Perlu Ditingkatkan: {perlu_tingkat}\n• Rekomendasi Pelatih: {rekomendasi}\n\nMohon kesediaannya untuk melakukan pembayaran. Terima kasih.")}</textarea></div>
       <div style="margin-top:14px;text-align:right"><button class="btn btn-primary btn-sm" onclick="saveWaTemplate()">💾 Simpan Template</button></div>
     </div></div>`,
     user:()=>`<div class="notice-green" style="margin-bottom:14px;line-height:1.6">
@@ -1435,6 +1469,64 @@ async function deleteItem(catId, itemId, name){
   finally{ hideLoading(); }
 }
 
+// === GANTI PASSWORD ===
+// forced=true: dialog tidak bisa ditutup, hanya Simpan atau Keluar
+function passwordDialog(forced){
+  return new Promise(resolve=>{
+    const bg=document.createElement('div'); bg.className='uidlg-bg';
+    const box=document.createElement('div'); box.className='uidlg'; box.setAttribute('role','dialog');
+    box.innerHTML='<div class="uidlg-msg"><b>🔑 '+(forced?'Buat Password Baru':'Ganti Password')+'</b>'+(forced?'\n\nPassword Anda masih password bawaan atau hasil reset admin. Buat password baru untuk melanjutkan.':'')+'</div>'
+      +(forced?'':'<input type="password" id="cpOld" placeholder="Password saat ini" autocomplete="current-password">')
+      +'<input type="password" id="cpNew" placeholder="Password baru (minimal 8 karakter)" autocomplete="new-password">'
+      +'<input type="password" id="cpNew2" placeholder="Ulangi password baru" autocomplete="new-password">'
+      +'<div id="cpErr" style="color:#B91C1C;font-size:13px;min-height:18px;margin-top:8px"></div>'
+      +'<div class="uidlg-btns"><button type="button" id="cpCancel"></button><button type="button" class="ok" id="cpSave">Simpan</button></div>';
+    bg.appendChild(box); document.body.appendChild(bg);
+    const g=id=>box.querySelector('#'+id);
+    g('cpCancel').textContent=forced?'Keluar':'Batal';
+    const close=v=>{ document.removeEventListener('keydown',onK,1); bg.remove(); resolve(v); };
+    const save=async()=>{
+      const o=forced?null:g('cpOld').value, n=g('cpNew').value, n2=g('cpNew2').value, err=g('cpErr'), btn=g('cpSave');
+      err.textContent='';
+      if(!forced&&!o) return err.textContent='Isi password saat ini.';
+      if(n.length<8) return err.textContent='Password baru minimal 8 karakter.';
+      if(n==='123456') return err.textContent='Jangan memakai password bawaan (123456).';
+      if(!forced&&n===o) return err.textContent='Password baru harus berbeda dari yang lama.';
+      if(n!==n2) return err.textContent='Konfirmasi password tidak sama.';
+      btn.disabled=true; btn.textContent='Menyimpan...';
+      try{ await applyNewPassword(o,n); close(true); }
+      catch(e){ err.textContent=e.message; btn.disabled=false; btn.textContent='Simpan'; }
+    };
+    const onK=e=>{
+      if(e.key==='Escape'&&!forced){ e.preventDefault(); e.stopPropagation(); close(false); }
+      else if(e.key==='Enter'){ e.preventDefault(); e.stopPropagation(); save(); }
+    };
+    g('cpSave').onclick=save; g('cpCancel').onclick=()=>close(forced?'logout':false);
+    document.addEventListener('keydown',onK,1);
+    (forced?g('cpNew'):g('cpOld')).focus();
+  });
+}
+async function applyNewPassword(oldPw,newPw){
+  const u=await sb.auth.getUser(), user=u.data?.user;
+  if(u.error||!user) throw new Error('Sesi berakhir, silakan login ulang.');
+  if(oldPw!==null){
+    const v=await sb.auth.signInWithPassword({email:user.email,password:oldPw});
+    if(v.error) throw new Error('Password saat ini salah.');
+  }
+  const r=await sb.auth.updateUser({password:newPw,data:{must_change_password:false}});
+  if(r.error) throw new Error(/different|same/i.test(r.error.message)?'Password baru harus berbeda dari password lama.':r.error.message);
+}
+async function openChangePassword(){
+  if(!sb||!CURRENT_USER) return;
+  closeSidebar();
+  if(await passwordDialog(false)) alert('✅ Password berhasil diganti. Gunakan password baru saat login berikutnya.');
+}
+async function forcePasswordChange(){
+  const r=await passwordDialog(true);
+  if(r==='logout'){ await doLogout(); return; }
+  alert('✅ Password baru tersimpan. Terima kasih!');
+}
+
 // === FUNGSI RESET PASSWORD (Memanggil Edge Function) ===
 async function resetPassword(userId){
   const newPass = await askPrompt('Masukkan Password Baru (minimal 6 karakter):');
@@ -1443,12 +1535,7 @@ async function resetPassword(userId){
 
   showLoading('Memperbarui password...', 'Menghubungi server');
   try{
-    const { data, error } = await sb.functions.invoke('reset-password', {
-      body: { user_id: userId, new_password: newPass }
-    });
-    
-    if(error) throw error;
-    if(data && data.error) throw new Error(data.error);
+    await callEdge({ action: 'reset_password', user_id: userId, new_password: newPass });
     
     alert('✅ Password berhasil diperbarui!');
   }catch(e){
