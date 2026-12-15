@@ -1189,13 +1189,22 @@ function renderAkunSiswa(){
 function confirmAttend(sid,aid,st){ let r=DB.attendance.find(a=>a.scheduleId===sid&&a.athleteId===aid); if(r) r.athleteConfirmed=st; else DB.attendance.push({id:uid(),scheduleId:sid,athleteId:aid,status:'',note:'',athleteConfirmed:st}); saveDB(); renderAkunSiswa(); alert('✅ Konfirmasi terkirim: '+(st==='hadir'?'Hadir':'Tidak Hadir')); }
 
 // === FUNGSI GENERATE WA (DENGAN DATA PROGRES) ===
+// Ubah nomor HP ke format internasional untuk WhatsApp (62...). Menerima 08..., 8..., 62..., +62 dan tanda baca. Mengembalikan null jika bukan nomor HP.
+function waNumber(raw){
+  const s=String(raw||'');
+  if(/[A-Za-z]/.test(s)) return null;
+  let d=s.replace(/\D/g,'');
+  if(d.startsWith('62')) d=d.slice(2);
+  else if(d.startsWith('0')) d=d.slice(1);
+  return /^8\d{8,11}$/.test(d)?'62'+d:null;
+}
 function generateWA(athId){
   const ath = getAthlete(athId);
   if(!ath) return;
   if(!ath.parentPhone) return alert('❌ Nomor HP Orang Tua belum diisi di profil atlet.');
   
-  let phone = ath.parentPhone.replace(/\D/g, '');
-  if(phone.startsWith('0')) phone = '62' + phone.slice(1);
+  const phone = waNumber(ath.parentPhone);
+  if(!phone) return alert('❌ Nomor HP Orang Tua tidak valid: "'+ath.parentPhone+'"\n\nPerbaiki dulu di Database > Atlet (contoh format: 0812-3456-7890).');
   
   const att = DB.attendance.filter(a => a.athleteId === ath.id);
   const h = att.filter(a => a.status === 'hadir').length;
