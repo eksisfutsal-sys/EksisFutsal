@@ -1266,6 +1266,57 @@ function generateWA(athId){
 
 // SETTING
 const setSetTab=t=>{ SET_TAB=t; renderSetting(); }, formatDoc=(c,v)=>{ document.execCommand(c,false,v); $('editorContent').focus(); };
+// === AKUN ADMIN & PELATIH (Setting > User) ===
+let STAFF_LIST=null, STAFF_ERR='';
+async function loadStaff(){
+  STAFF_LIST=[]; STAFF_ERR='';   // tandai sedang/sudah dimuat agar tidak berulang
+  try{ const r=await callEdge({action:'list_users'}); STAFF_LIST=r.users||[]; }
+  catch(e){ STAFF_ERR=e.message; }
+  if(SET_TAB==='user') renderSetting();
+}
+function staffCard(){
+  if(REAL_ROLE!=='superadmin') return '';
+  let rows;
+  if(STAFF_LIST===null) rows='<tr><td colspan="4" style="text-align:center;padding:16px">Memuat akun...</td></tr>';
+  else if(STAFF_ERR) rows=`<tr><td colspan="4" style="padding:14px;color:#B91C1C">❌ Gagal memuat: ${esc(STAFF_ERR)} <a style="cursor:pointer;text-decoration:underline" onclick="STAFF_LIST=null;renderSetting()">Coba lagi</a></td></tr>`;
+  else if(!STAFF_LIST.length) rows='<tr><td colspan="4" style="text-align:center;padding:16px">Belum ada akun.</td></tr>';
+  else rows=STAFF_LIST.map(u=>{
+    const canDel=u.role==='fieldadmin'||u.role==='payadmin';
+    return `<tr><td>${esc(u.name||'-')}</td><td>${esc(u.email)}</td><td>${esc(ROLE_LABELS[u.role]||u.role)}</td><td style="white-space:nowrap"><button class="btn btn-outline btn-sm" onclick="resetPassword('${esc(u.user_id)}')">🔑 Reset Password</button>${canDel?` <button class="btn btn-danger btn-sm" onclick="deleteAdmin('${esc(u.user_id)}','${esc(u.name||u.email)}')">🗑️ Hapus</button>`:''}</td></tr>`;
+  }).join('');
+  return `<div class="card" style="margin-bottom:14px"><div class="card-head"><div class="card-title">👥 Akun Admin & Pelatih</div><button class="btn btn-primary btn-sm" onclick="openAdminForm()">+ Tambah Admin</button></div>
+    <div class="table-scroll"><table><thead><tr><th>Nama</th><th>Email</th><th>Role</th><th>Aksi</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="notice" style="margin:10px">ℹ️ Akun pelatih dibuat dan dihapus lewat menu Database > Pelatih. Akun atlet ada di tab Akun. Pengguna yang direset passwordnya diminta membuat password baru saat login berikutnya.</div></div>`;
+}
+function openAdminForm(){
+  showFormModal('Tambah Akun Admin',`<div class="form-grid">
+    <div class="field"><label>Nama *</label><input id="f_adm_name"></div>
+    <div class="field"><label>Role *</label><select id="f_adm_role"><option value="fieldadmin">Admin Lapangan</option><option value="payadmin">Admin Pembayaran</option></select></div>
+    <div class="field"><label>Email *</label><input type="email" id="f_adm_email" autocomplete="off"></div>
+    <div class="field"><label>Password * (min 6 karakter)</label><input type="text" id="f_adm_pass" autocomplete="off"></div>
+    </div>`,
+    `<button class="btn btn-outline btn-sm" onclick="closeModal('modal-form')">Batal</button><button class="btn btn-primary btn-sm" onclick="saveAdminForm()">💾 Simpan</button>`);
+}
+async function saveAdminForm(){
+  const name=$('f_adm_name').value.trim(), role=$('f_adm_role').value, email=$('f_adm_email').value.trim(), pass=$('f_adm_pass').value;
+  if(!name||!email||!pass) return alert('Nama, email, dan password wajib diisi.');
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return alert('Format email tidak valid.');
+  if(pass.length<6) return alert('Password minimal 6 karakter.');
+  showLoading('Membuat akun...','Mohon tunggu');
+  try{
+    await callEdge({action:'create_user',email,password:pass,role,name});
+    hideLoading(); closeModal('modal-form'); STAFF_LIST=null;
+    alert(`✅ Akun ${ROLE_LABELS[role]} dibuat.\n\nLogin dengan email: ${email}\nPassword: sesuai yang Anda isi.`);
+    renderSetting();
+  }catch(e){ hideLoading(); alert('❌ Gagal membuat akun:\n'+e.message); }
+}
+async function deleteAdmin(userId,label){
+  if(!await askConfirm(`Hapus akun ${label}?\n\nAkun ini tidak bisa login lagi.`)) return;
+  showLoading('Menghapus akun...','Mohon tunggu');
+  try{ await callEdge({action:'delete_user',user_id:userId}); hideLoading(); STAFF_LIST=null; renderSetting(); }
+  catch(e){ hideLoading(); alert('❌ Gagal menghapus akun:\n'+e.message); }
+}
+
 function renderSetting(){
   const tabs=[['nominal','💵 Nominal'],['lokasi','📍 Lokasi'],['kurikulum','📚 Kurikulum'],['profil','🏟️ Profil Club'],['login','🖥️ Tampilan Depan'],['wa','💬 Template WA'],['user','👤 User'],['log','📜 Log']].map(([k,l])=>`<div class="tab ${SET_TAB===k?'active':''}" onclick="setSetTab('${k}')">${l}</div>`).join('');
   const s=DB.settings, views={
@@ -1315,7 +1366,7 @@ function renderSetting(){
       <div class="field"><textarea id="set_wa_template" rows="8">${esc(s.waTemplate || "Halo Bapak/Ibu Orang Tua dari {nama},\n\nKami dari manajemen {club} ingin menginformasikan bahwa ananda tercatat hadir sebanyak {hadir} sesi.\n\nTotal tunggakan saat ini adalah sebesar {tunggakan}.\n\n📈 Progres Latihan: {progres}\n• Teknik Dasar: {teknik_dasar}\n• Teknik Menyerang: {teknik_menyerang}\n• Perlu Ditingkatkan: {perlu_tingkat}\n• Rekomendasi Pelatih: {rekomendasi}\n\nMohon kesediaannya untuk melakukan pembayaran. Terima kasih.")}</textarea></div>
       <div style="margin-top:14px;text-align:right"><button class="btn btn-primary btn-sm" onclick="saveWaTemplate()">💾 Simpan Template</button></div>
     </div></div>`,
-    user:()=>`<div class="notice-green" style="margin-bottom:14px;line-height:1.6">
+    user:()=>`${staffCard()}<div class="notice-green" style="margin-bottom:14px;line-height:1.6">
       <b>⚙️ Pengaturan Hak Akses</b><br>
       Centang menu yang boleh diakses oleh masing-masing role, lalu klik <b>Simpan</b>.
     </div>
@@ -1352,6 +1403,7 @@ function renderSetting(){
     log:()=>`<div class="card"><div class="card-head"><div class="card-title">📜 Ringkasan Data</div><button class="btn btn-danger btn-sm" onclick="alert('Reset data demo tidak tersedia pada mode database. Hapus data lewat Supabase bila perlu.')">🔄 Reset Semua Data</button></div><div class="card-body"><div class="log-list">${[['Atlet',`${DB.athletes.length} (${DB.athletes.filter(a=>a.approved).length} approved, ${DB.athletes.filter(a=>!a.approved).length} pending)`],['Pelatih',DB.coaches.length],['Sesi Latihan',DB.schedules.length],['Event',DB.events.length],['Presensi',DB.attendance.length],['Pembayaran Lapangan',DB.fieldPayments.length],['Pembayaran Bulanan',DB.monthlyPayments.length],['Progres',DB.progress.length+' penilaian']].map(([k,v])=>`<div class="log-item"><div class="log-dot"></div><div><b>${k}</b>: ${v}</div></div>`).join('')}</div></div></div>`
   };
   $('page-setting').innerHTML=`<div class="tabs no-print">${tabs}</div>`+views[SET_TAB]();
+  if(SET_TAB==='user' && REAL_ROLE==='superadmin' && STAFF_LIST===null) loadStaff();
 }
 function saveLoginPage(){ DB.settings.loginHero=$('editorContent').innerHTML; saveDB(); applySettingsToUI(); alert('✅ Tampilan halaman login berhasil disimpan!'); }
 function saveWaTemplate(){ DB.settings.waTemplate=$('set_wa_template').value; saveDB(); alert('✅ Template WhatsApp berhasil disimpan!'); }
