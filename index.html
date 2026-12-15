@@ -379,8 +379,8 @@ const SYNC=[
    row:a=>({id:a.id,name:a.name,gender:a.gender||null,birth_place:a.birthPlace||null,birth_date:a.birthDate||null,school:a.school||null,parent_phone:a.parentPhone||null,address:a.address||null,status:a.status||'Aktif',approved:!!a.approved,join_date:a.joinDate||new Date().toISOString().slice(0,10),auth_user_id:a.authUserId||null}),
    from:r=>({id:r.id,name:r.name,gender:r.gender||'L',birthPlace:r.birth_place||'',birthDate:r.birth_date||'',ku:r.ku,status:r.status,school:r.school||'',parentPhone:r.parent_phone||'',address:r.address||'',approved:r.approved,joinDate:r.join_date,createdAt:r.created_at,authUserId:r.auth_user_id||null})},
   {t:'coaches',key:'coaches',roles:['superadmin'],conflict:'id',ord:['created_at','id'],
-   row:c=>({id:c.id,name:c.name,phone:c.phone||null,specialization:c.specialization||null,status:c.status||'Aktif'}),
-   from:r=>({id:r.id,name:r.name,phone:r.phone||'',specialization:r.specialization||'',status:r.status})},
+   row:c=>({id:c.id,name:c.name,phone:c.phone||null,specialization:c.specialization||null,status:c.status||'Aktif',...(c.authUserId?{auth_user_id:c.authUserId}:{})}),
+   from:r=>({id:r.id,name:r.name,phone:r.phone||'',specialization:r.specialization||'',status:r.status,authUserId:r.auth_user_id||null})},
   {t:'schedules',key:'schedules',roles:['superadmin'],conflict:'id',ord:['date','session_no','id'],
    row:s=>({id:s.id,pertemuan:s.pertemuan,session_no:s.sessionNo,date:s.date,start_time:s.startTime||'16:00',end_time:s.endTime||'17:30',location:s.location,status:s.status||'empty'}),
    from:r=>({id:r.id,month:r.month,year:r.year,pertemuan:r.pertemuan,sessionNo:r.session_no,date:r.date,startTime:t5(r.start_time),endTime:t5(r.end_time),location:r.location,status:r.status})},
@@ -901,15 +901,15 @@ function openPelatihForm(id){
     <div class="field"><label>No. HP</label><input id="f_pel_phone" value="${esc(c.phone||'')}"></div>
     <div class="field"><label>Spesialisasi</label><input id="f_pel_spec" value="${esc(c.specialization||'')}"></div>
     <div class="field"><label>Status</label><select id="f_pel_status"><option${c.status==='Aktif'?' selected':''}>Aktif</option><option${c.status==='Off'?' selected':''}>Off</option></select></div>
-    <div class="field"><label>Email Login (Opsional)</label><input type="email" id="f_pel_email" placeholder="Kosongkan jika tanpa akun"></div>
-    <div class="field"><label>Password Login (Opsional)</label><input type="text" id="f_pel_pass" placeholder="Min 6 karakter"></div>
+    ${c.authUserId?'':`<div class="field"><label>Email Login (Opsional)</label><input type="email" id="f_pel_email" placeholder="Kosongkan jika tanpa akun"></div>
+    <div class="field"><label>Password Login (Opsional)</label><input type="text" id="f_pel_pass" placeholder="Min 6 karakter"></div>`}
     </div>
-    <div class="notice" style="margin-top:8px">ℹ️ Jika Email & Password diisi, sistem akan membuatkan akun login untuk pelatih ini (juga saat edit). Jika pelatih sudah punya akun, kosongkan keduanya; untuk ganti password gunakan menu reset di Setting.</div>`,
+    <div class="notice" style="margin-top:8px">${c.authUserId?'✅ Pelatih ini sudah punya akun login. Akun ikut terhapus jika pelatih dihapus.':'ℹ️ Jika Email & Password diisi, sistem akan membuatkan akun login untuk pelatih ini (juga saat edit).'}</div>`,
     `<button class="btn btn-outline btn-sm" onclick="closeModal('modal-form')">Batal</button><button class="btn btn-primary btn-sm" onclick="savePelatihForm(${id?`'${id}'`:'null'})">💾 Simpan</button>`,true);
 }
 async function savePelatihForm(id){
   const name=$('f_pel_name').value.trim();
-  const email=$('f_pel_email').value.trim(), pass=$('f_pel_pass').value;
+  const email=($('f_pel_email')?.value||'').trim(), pass=$('f_pel_pass')?.value||'';
   
   if(!name) return alert('Nama wajib diisi');
   if((email && !pass) || (!email && pass)) return alert('Email dan Password harus diisi keduanya (atau dikosongkan keduanya).');
@@ -920,7 +920,8 @@ async function savePelatihForm(id){
   try {
     let akunBaru=false;
     if(email && pass) {   // berlaku untuk pelatih baru maupun edit pelatih yang belum punya akun
-      await callEdge({ action: 'create_user', email, password: pass, role: 'coach', name: name });
+      const res = await callEdge({ action: 'create_user', email, password: pass, role: 'coach', name: name });
+      d.authUserId = res.user_id;
       akunBaru=true;
     }
 
@@ -937,7 +938,20 @@ async function savePelatihForm(id){
     hideLoading();
   }
 }
-async function deletePelatih(id){ const c=getCoach(id); if(c&&await askConfirm(`Hapus ${c.name}?`)){ DB.coaches=DB.coaches.filter(x=>x.id!==id); saveDB(); renderDatabase(); } }
+async function deletePelatih(id){
+  const c=getCoach(id); if(!c) return;
+  if(!await askConfirm(`Hapus ${c.name}?`+(c.authUserId?'\n\nAkun login pelatih ini juga akan dihapus.':''))) return;
+  if(c.authUserId){
+    showLoading('Menghapus akun login...','Mohon tunggu');
+    try{ await callEdge({ action: 'delete_user', user_id: c.authUserId }); }
+    catch(e){
+      hideLoading();
+      if(!/not found/i.test(e.message)) return alert('❌ Gagal menghapus akun login, data pelatih tidak dihapus:\n'+e.message);
+    }
+    hideLoading();
+  }
+  DB.coaches=DB.coaches.filter(x=>x.id!==id); saveDB(); renderDatabase();
+}
 
 const setJadwalFilter=(f,v)=>{ if(f==='month') JADWAL_MONTH=v; else JADWAL_YEAR=v; renderDatabase(); };
 function renderDbJadwal(){
