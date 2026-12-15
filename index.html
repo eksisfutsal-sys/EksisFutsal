@@ -132,7 +132,7 @@ td{padding:9px 11px;border-bottom:1px solid #F1F5F9;vertical-align:middle}tr:las
   .print-only{display:inline!important}
   td.print-only,th.print-only{display:table-cell!important}
 
-  /* ---- KOP SURAT (mengalir di atas halaman pertama) ---- */
+  /* ---- KOP SURAT (Logo di kiri, Teks di tengah) ---- */
   .print-header{display:block!important;position:static;margin:0 0 7mm;padding:0;border:0;background:none}
   .print-header-inner{position:relative;display:flex;align-items:center;justify-content:center;gap:12px;min-height:68px;padding-bottom:8px;border-bottom:4px double #047857;text-align:center}
   .print-header-inner>div{flex:1;padding:0 64px;text-align:center}
@@ -724,6 +724,7 @@ function renderKalender(){
         `).join('') : `<div class="empty" style="padding:24px">${emptyMsg}</div>`}
       </div>
     </div>`;
+
   $('page-kalender').innerHTML = `
     <div class="toolbar no-print">
       <select onchange="setCalMonth(this.value)">${mOpts(CAL_MONTH, ' ' + CAL_YEAR)}</select>
@@ -745,7 +746,6 @@ function renderKalender(){
 
 function openEventForm(id){
   const e = id ? DB.events.find(x=>x.id===id) : {title:'',date:new Date().toISOString().slice(0,10),endDate:'',location:DB.settings.defaultLocation,description:'',type:'Event'};
-  
   showFormModal(id ? 'Edit Event' : 'Tambah Event', `
     <div class="form-grid">
       <div class="field"><label>Nama Event *</label><input id="f_ev_title" value="${esc(e.title)}"></div>
@@ -765,6 +765,7 @@ function openEventForm(id){
     <button class="btn btn-primary btn-sm" onclick="saveEventForm(${id?`'${id}'`:'null'})">💾 Simpan</button>
   `);
 }
+
 function saveEventForm(id){
   const title = $('f_ev_title').value.trim();
   const date = $('f_ev_date').value;
@@ -772,7 +773,7 @@ function saveEventForm(id){
   const data = {
     title, date,
     endDate: $('f_ev_enddate').value || null,
-    location: $('f_ev_loc').value.trim(),
+    location: $('f_ev_loc').value,
     description: $('f_ev_desc').value.trim(),
     type: $('f_ev_type').value
   };
@@ -817,18 +818,49 @@ function openAtletForm(id){
     <div class="field"><label>Tanggal Bergabung</label><input type="date" id="f_atl_join" value="${a.joinDate}"></div>
     <div class="field"><label>Asal Sekolah</label><input id="f_atl_school" value="${esc(a.school||'')}"></div>
     <div class="field"><label>HP Orang Tua *</label><input id="f_atl_phone" value="${esc(a.parentPhone||'')}"></div>
-    <div class="field"><label>Status</label><select id="f_atl_status"><option${a.status==='Aktif'?' selected':''}>Aktif</option><option${a.status==='Off'?' selected':''}>Off</option></select></div></div>
+    <div class="field"><label>Status</label><select id="f_atl_status"><option${a.status==='Aktif'?' selected':''}>Aktif</option><option${a.status==='Off'?' selected':''}>Off</option></select></div>
+    <div class="field"><label>Email Login (Opsional)</label><input type="email" id="f_atl_email" placeholder="Kosongkan jika tanpa akun"></div>
+    <div class="field"><label>Password Login (Opsional)</label><input type="text" id="f_atl_pass" placeholder="Min 6 karakter"></div>
+    </div>
     <div class="field"><label>Alamat</label><textarea id="f_atl_addr" rows="2">${esc(a.address||'')}</textarea></div>
-    <div class="notice" style="margin-top:8px">ℹ️ Atlet yang diinput manual / import tidak punya akun login. Atlet membuat akun sendiri lewat halaman Daftar.</div>`,
+    <div class="notice" style="margin-top:8px">ℹ️ Jika Email & Password diisi, sistem akan otomatis membuatkan akun login untuk atlet ini.</div>`,
     `<button class="btn btn-outline btn-sm" onclick="closeModal('modal-form')">Batal</button><button class="btn btn-primary btn-sm" onclick="saveAtletForm(${id?`'${id}'`:'null'})">💾 Simpan</button>`,true);
 }
-function saveAtletForm(id){
+async function saveAtletForm(id){
   const name=$('f_atl_name').value.trim(), bd=$('f_atl_bd').value, phone=$('f_atl_phone').value.trim();
+  const email=$('f_atl_email').value.trim(), pass=$('f_atl_pass').value;
+  
   if(!name||!bd||!phone) return alert('Isi Nama, Tgl Lahir, HP Ortu');
+  if((email && !pass) || (!email && pass)) return alert('Email dan Password harus diisi keduanya (atau dikosongkan keduanya).');
+
   const data={name,gender:$('f_atl_gender').value,birthPlace:$('f_atl_bp').value.trim(),birthDate:bd,ku:calcKU(bd),joinDate:$('f_atl_join').value,school:$('f_atl_school').value.trim(),parentPhone:phone,address:$('f_atl_addr').value.trim(),status:$('f_atl_status').value};
-  if(id) Object.assign(getAthlete(id),data);
-  else { if(DB.athletes.some(x=>x.name.toLowerCase()===name.toLowerCase())) return alert('Nama sudah ada'); DB.athletes.push({...data,id:generateAthleteId(),approved:true,createdAt:new Date().toISOString()}); }
-  saveDB(); closeModal('modal-form'); renderDatabase();
+  
+  showLoading('Menyimpan data...', 'Memproses form');
+  try {
+    if(!id && email && pass) {
+      // Buat akun baru via Edge Function
+      const { data: authData, error } = await sb.functions.invoke('reset-password', {
+        body: { action: 'create_user', email, password: pass, role: 'athlete', name: name }
+      });
+      if(error || (authData && authData.error)) throw new Error(error?.message || authData?.error);
+      
+      if(authData.user_id) data.authUserId = authData.user_id;
+    }
+
+    if(id) Object.assign(getAthlete(id),data);
+    else { 
+      if(DB.athletes.some(x=>x.name.toLowerCase()===name.toLowerCase())) throw new Error('Nama sudah ada'); 
+      DB.athletes.push({...data,id:generateAthleteId(),approved:true,createdAt:new Date().toISOString()}); 
+    }
+    saveDB(); 
+    closeModal('modal-form'); 
+    renderDatabase();
+    alert('✅ Atlet berhasil disimpan');
+  } catch(e) {
+    alert('❌ Gagal menyimpan atlet:\n' + e.message);
+  } finally {
+    hideLoading();
+  }
 }
 async function deleteAtlet(id){ 
   const a=getAthlete(id); 
@@ -836,26 +868,19 @@ async function deleteAtlet(id){
 
   showLoading('Menghapus data...', 'Membersihkan akun dan riwayat');
   try {
-    // 1. Coba hapus akun login di Supabase jika atlet punya akun
-    // Catatan: field auth_user_id harus ada di tabel DB.athletes
     if (a.authUserId) {
       const { data, error } = await sb.functions.invoke('reset-password', {
         body: { action: 'delete_user', user_id: a.authUserId }
       });
-      // Jika error karena user tidak ditemukan di auth, kita biarkan lanjut hapus data lokal
       if (error && !error.message.includes('User not found')) {
          console.warn('Gagal hapus akun auth:', error.message);
       }
     }
-
-    // 2. Hapus data dari database aplikasi (Supabase tabel public)
     DB.athletes = DB.athletes.filter(x=>x.id!==id); 
     ['attendance','fieldPayments','monthlyPayments','progress'].forEach(k=>DB[k]=DB[k].filter(x=>x.athleteId!==id)); 
     saveDB(); 
-    
     renderDatabase();
   } catch (e) {
-    console.error(e);
     alert('Terjadi kesalahan saat menghapus: ' + e.message);
   } finally {
     hideLoading();
@@ -876,14 +901,43 @@ function openPelatihForm(id){
     <div class="field"><label>Nama Lengkap *</label><input id="f_pel_name" value="${esc(c.name)}"></div>
     <div class="field"><label>No. HP</label><input id="f_pel_phone" value="${esc(c.phone||'')}"></div>
     <div class="field"><label>Spesialisasi</label><input id="f_pel_spec" value="${esc(c.specialization||'')}"></div>
-    <div class="field"><label>Status</label><select id="f_pel_status"><option${c.status==='Aktif'?' selected':''}>Aktif</option><option${c.status==='Off'?' selected':''}>Off</option></select></div></div>`,
-    `<button class="btn btn-outline btn-sm" onclick="closeModal('modal-form')">Batal</button><button class="btn btn-primary btn-sm" onclick="savePelatihForm(${id?`'${id}'`:'null'})">💾 Simpan</button>`);
+    <div class="field"><label>Status</label><select id="f_pel_status"><option${c.status==='Aktif'?' selected':''}>Aktif</option><option${c.status==='Off'?' selected':''}>Off</option></select></div>
+    <div class="field"><label>Email Login (Opsional)</label><input type="email" id="f_pel_email" placeholder="Kosongkan jika tanpa akun"></div>
+    <div class="field"><label>Password Login (Opsional)</label><input type="text" id="f_pel_pass" placeholder="Min 6 karakter"></div>
+    </div>
+    <div class="notice" style="margin-top:8px">ℹ️ Jika Email & Password diisi, sistem akan otomatis membuatkan akun login untuk pelatih ini.</div>`,
+    `<button class="btn btn-outline btn-sm" onclick="closeModal('modal-form')">Batal</button><button class="btn btn-primary btn-sm" onclick="savePelatihForm(${id?`'${id}'`:'null'})">💾 Simpan</button>`,true);
 }
-function savePelatihForm(id){
-  const name=$('f_pel_name').value.trim(); if(!name) return alert('Nama wajib');
+async function savePelatihForm(id){
+  const name=$('f_pel_name').value.trim();
+  const email=$('f_pel_email').value.trim(), pass=$('f_pel_pass').value;
+  
+  if(!name) return alert('Nama wajib diisi');
+  if((email && !pass) || (!email && pass)) return alert('Email dan Password harus diisi keduanya (atau dikosongkan keduanya).');
+
   const d={name,phone:$('f_pel_phone').value.trim(),specialization:$('f_pel_spec').value.trim(),status:$('f_pel_status').value};
-  if(id) Object.assign(getCoach(id),d); else DB.coaches.push({...d,id:uid()});
-  saveDB(); closeModal('modal-form'); renderDatabase();
+  
+  showLoading('Menyimpan data...', 'Memproses form');
+  try {
+    if(!id && email && pass) {
+      const { data: authData, error } = await sb.functions.invoke('reset-password', {
+        body: { action: 'create_user', email, password: pass, role: 'coach', name: name }
+      });
+      if(error || (authData && authData.error)) throw new Error(error?.message || authData?.error);
+    }
+
+    if(id) Object.assign(getCoach(id),d); 
+    else DB.coaches.push({...d,id:uid()});
+    
+    saveDB(); 
+    closeModal('modal-form'); 
+    renderDatabase();
+    alert('✅ Pelatih berhasil disimpan');
+  } catch(e) {
+    alert('❌ Gagal menyimpan pelatih:\n' + e.message);
+  } finally {
+    hideLoading();
+  }
 }
 async function deletePelatih(id){ const c=getCoach(id); if(c&&await askConfirm(`Hapus ${c.name}?`)){ DB.coaches=DB.coaches.filter(x=>x.id!==id); saveDB(); renderDatabase(); } }
 
@@ -1246,26 +1300,20 @@ async function saveSetNominal(){
   
   showLoading('Memperbarui nominal...', 'Menyesuaikan tagihan yang belum lunas');
   
-  // 1. Update pengaturan utama
   Object.assign(DB.settings,{ fieldPayment: newField, monthlyPayment: newMonthly, cutoffDate: parseInt($('set_cutoff').value) || 21 }); 
   
-  // 2. Sinkronisasi semua tagihan bulanan yang statusnya MASIH 'belum'
   DB.monthlyPayments.forEach(p => {
     if (p.status === 'belum') p.amount = newMonthly;
   });
-  
-  // 3. Sinkronisasi semua tagihan lapangan yang statusnya MASIH 'belum'
   DB.fieldPayments.forEach(p => {
     if (p.status === 'belum') p.amount = newField;
   });
 
-  // 4. Simpan ke Database
   saveDB(); 
   
-  // 5. Beri jeda visual
   setTimeout(() => {
     hideLoading();
-    alert('✅ Nominal di pengaturan dan semua tagihan berstatus "Belum" berhasil diperbarui'); 
+    alert('✅ Nominal dan tagihan yang belum lunas berhasil diperbarui'); 
   }, 1500);
 }
 
@@ -1457,9 +1505,7 @@ function downloadTemplate(){
   ws['!cols']=Array(7).fill({wch:20}); XLSX.utils.book_append_sheet(wb,ws,'Template_Atlet'); XLSX.writeFile(wb,'Template_Import_Atlet.xlsx');
 }
 
-// === FUNGSI PRINT ===
-// Dicetak dari JENDELA BARU: window.print() di dalam iframe (embed Google Sites) diblokir browser.
-// Halaman aktif + kop surat + semua CSS disalin ke jendela baru, lalu dicetak dari sana. Halaman aplikasi tidak diubah.
+// === FUNGSI PRINT (Buka Jendela Baru) ===
 async function printPage(){
   const yakin = await askConfirm('Apakah Anda ingin mencetak halaman ini sekarang?');
   if(!yakin) return;
@@ -1485,11 +1531,11 @@ async function printPage(){
             || (ACTIVE_PAGE==='pembayaran' && PAY_TAB==='rekap');
   const pageCss = `@page{size:A4 ${wide?'landscape':'portrait'};margin:12mm 10mm 14mm 10mm}`;
 
-  // 3. Buka jendela baru (harus langsung dari klik pengguna, kalau tidak diblokir pop-up blocker)
+  // 3. Buka jendela baru
   const w = window.open('', '_blank');
   if(!w){ alert('Jendela cetak diblokir browser. Izinkan pop-up untuk situs ini, lalu klik Print lagi.'); return; }
 
-  // 4. Salin halaman aktif; nilai input/select yang sudah diisi ikut disalin
+  // 4. Salin halaman aktif
   const pageEl = document.querySelector('.page.active');
   if(!pageEl){ w.close(); alert('Tidak ada halaman yang bisa dicetak.'); return; }
   const clone = pageEl.cloneNode(true);
@@ -1505,7 +1551,6 @@ async function printPage(){
   const styles = [...document.querySelectorAll('style')].map(x=>x.outerHTML).join('');
   const fonts = [...document.querySelectorAll('link[rel="stylesheet"]')].map(l=>`<link rel="stylesheet" href="${esc(l.href)}">`).join('');
   const title = ((DB.settings.clubName||'FutsalApp')+' - '+(PAGE_LABELS[ACTIVE_PAGE]||ACTIVE_PAGE)).replace(/[\\/:*?"<>|]/g,'');
-  // Tampilan di jendela baru (layar) dibuat mirip hasil cetak; saat dicetak, aturan @media print milik aplikasi yang berlaku
   const screenCss = `@media screen{
     body{background:#fff;padding:16px;max-width:1100px;margin:0 auto}
     .sidebar,.topbar,.sheet-bar,.tabs,.toolbar,.no-print,.btn,.notice,.notice-green{display:none!important}
