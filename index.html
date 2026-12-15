@@ -1577,30 +1577,39 @@ function handleImport(inp){
   };
   r.readAsArrayBuffer(file);
 }
-// Buat akun login (ID@futsalclub.local, password 123456) untuk daftar atlet, per 25 orang
+// Buat/alihkan akun login ke format ID@futsalclub.local, per 25 atlet.
+// Tanpa akun -> akun baru (password 123456). Sudah punya akun email -> email dialihkan ke ID, password lama tetap.
 async function createAccountsFor(list){
-  let ok=0, exists=0; const fail=[];
+  const r={created:0,migrated:0,already:0,exists:0,fail:[]};
   for(let i=0;i<list.length;i+=25){
     const chunk=list.slice(i,i+25);
-    showLoading('Membuat akun login...',`${Math.min(i+25,list.length)} dari ${list.length} atlet`);
+    showLoading('Memproses akun login...',`${Math.min(i+25,list.length)} dari ${list.length} atlet`);
     try{
-      const res=await callEdge({action:'bulk_create_athlete_accounts',athletes:chunk.map(a=>({id:a.id}))});
-      (res.results||[]).forEach(r=>{
-        const a=chunk.find(x=>x.id===r.id);
-        if(r.user_id){ if(a) a.authUserId=r.user_id; ok++; }
-        else if(r.error==='Akun sudah ada') exists++;
-        else fail.push(`${a?.name||r.id}: ${r.error}`);
+      const res=await callEdge({action:'bulk_create_athlete_accounts',athletes:chunk.map(a=>({id:a.id,auth_user_id:a.authUserId||undefined}))});
+      (res.results||[]).forEach(x=>{
+        const a=chunk.find(c=>c.id===x.id);
+        if(x.status==='created'){ if(a) a.authUserId=x.user_id; r.created++; }
+        else if(x.status==='migrated') r.migrated++;
+        else if(x.status==='already') r.already++;
+        else if(x.error==='Akun sudah ada') r.exists++;
+        else r.fail.push(`${a?.name||x.id}: ${x.error}`);
       });
-    }catch(e){ chunk.forEach(a=>fail.push(`${a.name}: ${e.message}`)); }
+    }catch(e){ chunk.forEach(a=>r.fail.push(`${a.name}: ${e.message}`)); }
   }
-  return {ok,exists,fail};
+  return r;
 }
-const accountReport=r=>`🔐 Akun login: ${r.ok} dibuat (username = ID Atlet, password awal 123456)`+(r.exists?`\nℹ️ ${r.exists} ID sudah punya akun di sistem login (tidak dibuat ulang)`:'')+(r.fail.length?`\n⚠️ ${r.fail.length} gagal:\n`+r.fail.slice(0,5).join('\n')+(r.fail.length>5?'\n...':''):'');
+const accountReport=r=>'🔐 Hasil akun login:'
+  +(r.created?`\n• ${r.created} akun baru dibuat (password awal 123456, wajib diganti saat login pertama)`:'')
+  +(r.migrated?`\n• ${r.migrated} akun dialihkan ke login ID (password lama tetap)`:'')
+  +(r.already?`\n• ${r.already} sudah memakai login ID`:'')
+  +(r.exists?`\n• ${r.exists} ID sudah punya akun di sistem login (tidak dibuat ulang)`:'')
+  +(r.fail.length?`\n⚠️ ${r.fail.length} gagal:\n`+r.fail.slice(0,5).join('\n')+(r.fail.length>5?'\n...':''):'');
 async function bulkCreateAccounts(){
   if(REAL_ROLE!=='superadmin') return;
-  const list=DB.athletes.filter(a=>!a.authUserId);
-  if(!list.length) return alert('Semua atlet sudah punya akun login.');
-  if(!await askConfirm(`Buat akun login untuk ${list.length} atlet yang belum punya akun?\n\nUsername: ID Atlet\nPassword awal: 123456 (wajib diganti saat login pertama)\n\nAtlet yang sudah punya akun (email) tidak diubah.`)) return;
+  const list=DB.athletes.slice();
+  if(!list.length) return alert('Belum ada data atlet.');
+  const baru=list.filter(a=>!a.authUserId).length, lama=list.length-baru;
+  if(!await askConfirm(`Seragamkan login semua atlet ke ID Atlet?\n\n• ${baru} atlet belum punya akun: dibuatkan akun (password awal 123456, wajib diganti saat login pertama)\n• ${lama} atlet sudah punya akun: login dialihkan ke ID, password lama TETAP. Email lama tidak bisa dipakai lagi.\n\nAkun pelatih/admin tidak diubah. Pastikan siswa sudah diberi tahu ID mereka.`)) return;
   try{ const r=await createAccountsFor(list); saveDB(); hideLoading(); alert(accountReport(r)); renderSetting(); }
   finally{ hideLoading(); }
 }
