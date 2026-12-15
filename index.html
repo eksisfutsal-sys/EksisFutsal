@@ -59,6 +59,8 @@ table{width:100%;border-collapse:collapse;font-size:12px}
 th{background:#F8FAFC;text-align:left;padding:9px 11px;font-weight:700;color:#475569;font-size:10.5px;text-transform:uppercase;letter-spacing:.03em;border-bottom:1px solid var(--bdr);white-space:nowrap;cursor:pointer;user-select:none}
 th:hover{background:#EFF6FF;color:var(--pri)}th.nosort{cursor:default}th.nosort:hover{background:#F8FAFC;color:#475569}
 td{padding:9px 11px;border-bottom:1px solid #F1F5F9;vertical-align:middle}tr:last-child td{border-bottom:none}tbody tr:hover{background:#F8FAFC}.table-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.scroll-box{max-height:60vh;overflow-y:auto}.scroll-box thead th{position:sticky;top:0;z-index:1}
+@media print{.scroll-box{max-height:none!important}}
 .tabs{display:flex;gap:3px;background:#F1F5F9;padding:3px;border-radius:9px;margin-bottom:12px;width:fit-content;flex-wrap:wrap}
 .tab{padding:6px 13px;border-radius:7px;font-weight:600;font-size:12px;color:var(--mut);cursor:pointer;transition:.15s}.tab.active{background:#fff;color:var(--txt);box-shadow:0 1px 3px rgba(15,23,42,.06)}
 .pill,.badge{display:inline-block;padding:2px 8px;font-size:10.5px;font-weight:700}.pill{border-radius:5px}.badge{border-radius:20px}
@@ -940,15 +942,29 @@ async function savePelatihForm(id){
 }
 async function deletePelatih(id){
   const c=getCoach(id); if(!c) return;
-  if(!await askConfirm(`Hapus ${c.name}?`+(c.authUserId?'\n\nAkun login pelatih ini juga akan dihapus.':''))) return;
-  if(c.authUserId){
+  let akunId=c.authUserId||null, akunEmail='', banyak=false;
+  if(!akunId && sb){   // pelatih lama belum tertaut: cari akun berperan coach dengan nama yang sama
+    showLoading('Memeriksa akun login...','Mohon tunggu');
+    try{
+      const r=await callEdge({action:'list_users'});
+      const m=(r.users||[]).filter(u=>u.role==='coach'&&String(u.name||'').trim().toLowerCase()===c.name.trim().toLowerCase());
+      if(m.length===1){ akunId=m[0].user_id; akunEmail=m[0].email; } else if(m.length>1) banyak=true;
+    }catch(e){ console.warn('list_users',e.message); }
+    hideLoading();
+  }
+  const info=akunId?`\n\nAkun login pelatih ini${akunEmail?' ('+akunEmail+')':''} juga akan dihapus.`
+    :banyak?'\n\n⚠️ Ada lebih dari satu akun pelatih bernama sama. Hapus akun loginnya manual di Setting > User.'
+    :'\n\nCatatan: tidak ditemukan akun login yang tertaut. Jika ada, hapus di Setting > User.';
+  if(!await askConfirm(`Hapus ${c.name}?`+info)) return;
+  if(akunId){
     showLoading('Menghapus akun login...','Mohon tunggu');
-    try{ await callEdge({ action: 'delete_user', user_id: c.authUserId }); }
+    try{ await callEdge({ action: 'delete_user', user_id: akunId }); }
     catch(e){
       hideLoading();
       if(!/not found/i.test(e.message)) return alert('❌ Gagal menghapus akun login, data pelatih tidak dihapus:\n'+e.message);
     }
     hideLoading();
+    STAFF_LIST=null;
   }
   DB.coaches=DB.coaches.filter(x=>x.id!==id); saveDB(); renderDatabase();
 }
@@ -1281,12 +1297,12 @@ function staffCard(){
   else if(STAFF_ERR) rows=`<tr><td colspan="4" style="padding:14px;color:#B91C1C">❌ Gagal memuat: ${esc(STAFF_ERR)} <a style="cursor:pointer;text-decoration:underline" onclick="STAFF_LIST=null;renderSetting()">Coba lagi</a></td></tr>`;
   else if(!STAFF_LIST.length) rows='<tr><td colspan="4" style="text-align:center;padding:16px">Belum ada akun.</td></tr>';
   else rows=STAFF_LIST.map(u=>{
-    const canDel=u.role==='fieldadmin'||u.role==='payadmin';
+    const canDel=u.role==='fieldadmin'||u.role==='payadmin'||u.role==='coach';
     return `<tr><td>${esc(u.name||'-')}</td><td>${esc(u.email)}</td><td>${esc(ROLE_LABELS[u.role]||u.role)}</td><td style="white-space:nowrap"><button class="btn btn-outline btn-sm" onclick="resetPassword('${esc(u.user_id)}')">🔑 Reset Password</button>${canDel?` <button class="btn btn-danger btn-sm" onclick="deleteAdmin('${esc(u.user_id)}','${esc(u.name||u.email)}')">🗑️ Hapus</button>`:''}</td></tr>`;
   }).join('');
   return `<div class="card" style="margin-bottom:14px"><div class="card-head"><div class="card-title">👥 Akun Admin & Pelatih</div><button class="btn btn-primary btn-sm" onclick="openAdminForm()">+ Tambah Admin</button></div>
     <div class="table-scroll"><table><thead><tr><th>Nama</th><th>Email</th><th>Role</th><th>Aksi</th></tr></thead><tbody>${rows}</tbody></table></div>
-    <div class="notice" style="margin:10px">ℹ️ Akun pelatih dibuat dan dihapus lewat menu Database > Pelatih. Akun atlet ada di tab Akun. Pengguna yang direset passwordnya diminta membuat password baru saat login berikutnya.</div></div>`;
+    <div class="notice" style="margin:10px">ℹ️ Akun pelatih dibuat lewat menu Database > Pelatih (menghapus pelatih di sana ikut menghapus akunnya). Akun atlet ada di tab Akun. Pengguna yang direset passwordnya diminta membuat password baru saat login berikutnya.</div></div>`;
 }
 function openAdminForm(){
   showFormModal('Tambah Akun Admin',`<div class="form-grid">
@@ -1313,7 +1329,8 @@ async function saveAdminForm(){
 async function deleteAdmin(userId,label){
   if(!await askConfirm(`Hapus akun ${label}?\n\nAkun ini tidak bisa login lagi.`)) return;
   showLoading('Menghapus akun...','Mohon tunggu');
-  try{ await callEdge({action:'delete_user',user_id:userId}); hideLoading(); STAFF_LIST=null; renderSetting(); }
+  try{ await callEdge({action:'delete_user',user_id:userId}); hideLoading(); STAFF_LIST=null;
+    DB.coaches.forEach(c=>{ if(c.authUserId===userId) c.authUserId=null; }); saveDB(); renderSetting(); }
   catch(e){ hideLoading(); alert('❌ Gagal menghapus akun:\n'+e.message); }
 }
 
@@ -1398,8 +1415,7 @@ function renderSetting(){
         <button class="btn btn-primary btn-sm" onclick="saveAllPermissions()">💾 Simpan Perubahan Hak Akses</button>
       </div>
     </div>
-    <div class="card"><div class="card-head"><div class="card-title">👤 Akun Admin & Pelatih</div></div><div class="table-scroll"><table><thead><tr><th>ID (Singkat)</th><th>Nama</th><th>Role</th><th>Password</th><th class="nosort">Aksi</th></tr></thead><tbody>${Object.entries(DB.admins).map(([k,a])=>`<tr><td><b>${esc(String(k).slice(0,8))}…</b></td><td>${esc(a.name)}</td><td><span class="pill pill-blue">${ROLE_LABELS[a.role]}</span></td><td>••••••••</td><td><button class="btn btn-outline btn-xs" onclick="resetPassword('${k}')">🔑 Reset</button></td></tr>`).join('')}</tbody></table></div></div>
-    <div class="card"><div class="card-head"><div class="card-title">🎓 Akun Atlet</div><button class="btn btn-primary btn-sm" onclick="bulkCreateAccounts()">🔐 Buat Akun Massal</button></div><div class="table-scroll"><table><thead><tr><th>Nama (Username)</th><th>KU</th><th>Status</th><th>Approval</th><th class="nosort">Aksi</th></tr></thead><tbody>${DB.athletes.map(a=>`<tr><td><b>${esc(a.name)}</b></td><td>${a.ku}</td><td>${stPill(a.status)}</td><td>${a.approved?'<span class="pill pill-green">✓ Approved</span>':'<span class="pill pill-yellow">Pending</span>'}</td><td><div class="action-cell"><button class="btn btn-outline btn-xs" onclick="resetPassword('${a.authUserId||a.id}')">🔑 Reset PW</button>${a.approved?`<button class="btn btn-danger btn-xs" onclick="toggleAthApp('${a.id}',false)">Nonaktif</button>`:`<button class="btn btn-primary btn-xs" onclick="toggleAthApp('${a.id}',true)">✓ Approve</button>`}</div></td></tr>`).join('')}</tbody></table></div></div>`,
+    <div class="card"><div class="card-head"><div class="card-title">🎓 Akun Atlet</div><button class="btn btn-primary btn-sm" onclick="bulkCreateAccounts()">🔐 Buat Akun Massal</button></div><div class="table-scroll scroll-box"><table><thead><tr><th>Nama (Username)</th><th>KU</th><th>Status</th><th>Approval</th><th class="nosort">Aksi</th></tr></thead><tbody>${DB.athletes.map(a=>`<tr><td><b>${esc(a.name)}</b></td><td>${a.ku}</td><td>${stPill(a.status)}</td><td>${a.approved?'<span class="pill pill-green">✓ Approved</span>':'<span class="pill pill-yellow">Pending</span>'}</td><td><div class="action-cell"><button class="btn btn-outline btn-xs" onclick="resetPassword('${a.authUserId||a.id}')">🔑 Reset PW</button>${a.approved?`<button class="btn btn-danger btn-xs" onclick="toggleAthApp('${a.id}',false)">Nonaktif</button>`:`<button class="btn btn-primary btn-xs" onclick="toggleAthApp('${a.id}',true)">✓ Approve</button>`}</div></td></tr>`).join('')}</tbody></table></div></div>`,
     log:()=>`<div class="card"><div class="card-head"><div class="card-title">📜 Ringkasan Data</div><button class="btn btn-danger btn-sm" onclick="alert('Reset data demo tidak tersedia pada mode database. Hapus data lewat Supabase bila perlu.')">🔄 Reset Semua Data</button></div><div class="card-body"><div class="log-list">${[['Atlet',`${DB.athletes.length} (${DB.athletes.filter(a=>a.approved).length} approved, ${DB.athletes.filter(a=>!a.approved).length} pending)`],['Pelatih',DB.coaches.length],['Sesi Latihan',DB.schedules.length],['Event',DB.events.length],['Presensi',DB.attendance.length],['Pembayaran Lapangan',DB.fieldPayments.length],['Pembayaran Bulanan',DB.monthlyPayments.length],['Progres',DB.progress.length+' penilaian']].map(([k,v])=>`<div class="log-item"><div class="log-dot"></div><div><b>${k}</b>: ${v}</div></div>`).join('')}</div></div></div>`
   };
   $('page-setting').innerHTML=`<div class="tabs no-print">${tabs}</div>`+views[SET_TAB]();
