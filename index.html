@@ -156,7 +156,7 @@ td{padding:9px 11px;border-bottom:1px solid #F1F5F9;vertical-align:middle}tr:las
 
   table{width:100%;border-collapse:collapse;font-size:8.5pt;margin:0}
   thead{display:table-header-group}
-  tr{break-inside:avoid;page-break-inside:avoid}
+  tr{break-inside:avoid;page-inside:avoid}
   th{background:#D1FAE5!important;color:#064E3B!important;border:1px solid #94A3B8!important;padding:4px 6px!important;font-size:8pt;text-transform:uppercase;letter-spacing:.02em;text-align:left}
   td{border:1px solid #CBD5E1!important;padding:3.5px 6px!important;color:#0F172A}
   tbody tr:nth-child(even) td{background:#F8FAFC!important}
@@ -439,7 +439,7 @@ const emptyDB=()=>({
   settings:{
     fieldPayment:10000,monthlyPayment:150000,cutoffDate:21,locations:[],defaultLocation:'',
     clubName:'FutsalClub App',clubAddress:'',clubPhone:'',clubEmail:'',clubLogo:'',loginHero:'',waTemplate:'',
-    cashSign1:'Ketua / Manajemen',cashSign2:'Bendahara / Admin',cashInitialBalance:0
+    cashSign1:'Ketua / Manajemen',cashSign2:'Bendahara / Admin',cashInitialBalance:0,cashTitimangsa:''
   },
   curriculum:[]
 });
@@ -485,7 +485,7 @@ async function fetchAll(t,orders=[]){
   }
   return out;
 }
-const settingsRow=()=>{ const s=DB.settings; return {id:1,field_payment:parseInt(s.fieldPayment)||0,monthly_payment:parseInt(s.monthlyPayment)||0,cutoff_date:parseInt(s.cutoffDate)||21,club_name:s.clubName||'FutsalClub App',club_address:s.clubAddress||null,club_phone:s.clubPhone||null,club_email:s.clubEmail||null,club_logo:s.clubLogo||null,login_hero:s.loginHero||null,wa_template:s.waTemplate||null,cash_sign1:s.cashSign1||'Ketua / Manajemen',cash_sign2:s.cashSign2||'Bendahara / Admin',cash_initial_balance:parseInt(s.cashInitialBalance)||0}; };
+const settingsRow=()=>{ const s=DB.settings; return {id:1,field_payment:parseInt(s.fieldPayment)||0,monthly_payment:parseInt(s.monthlyPayment)||0,cutoff_date:parseInt(s.cutoffDate)||21,club_name:s.clubName||'FutsalClub App',club_address:s.clubAddress||null,club_phone:s.clubPhone||null,club_email:s.clubEmail||null,club_logo:s.clubLogo||null,login_hero:s.loginHero||null,wa_template:s.waTemplate||null,cash_sign1:s.cashSign1||'Ketua / Manajemen',cash_sign2:s.cashSign2||'Bendahara / Admin',cash_initial_balance:parseInt(s.cashInitialBalance)||0,cash_titimangsa:s.cashTitimangsa||''}; };
 function takeSnapshot(){
   SYNC.forEach(s=>{ const m={}; DB[s.key].map(s.row).filter(Boolean).forEach(r=>m[r.id]=JSON.stringify(r)); SNAP[s.t]=m; });
   SNAP.settings=JSON.stringify(settingsRow()); SNAP.loc=JSON.stringify({n:DB.settings.locations,d:DB.settings.defaultLocation}); SNAP.locNames=[...DB.settings.locations];
@@ -522,7 +522,7 @@ async function loadAll(){
       fieldPayment:x.field_payment??10000,monthlyPayment:x.monthly_payment??150000,cutoffDate:x.cutoff_date||21,
       locations:locs.map(l=>l.name),defaultLocation:(locs.find(l=>l.is_default)||locs[0]||{}).name||'',
       clubName:x.club_name||'FutsalClub App',clubAddress:x.club_address||'',clubPhone:x.club_phone||'',clubEmail:x.club_email||'',clubLogo:x.club_logo||'',loginHero:x.login_hero||'',waTemplate:x.wa_template||'',
-      cashSign1:x.cash_sign1||'Ketua / Manajemen',cashSign2:x.cash_sign2||'Bendahara / Admin',cashInitialBalance:Number(x.cash_initial_balance)||0
+      cashSign1:x.cash_sign1||'Ketua / Manajemen',cashSign2:x.cash_sign2||'Bendahara / Admin',cashInitialBalance:Number(x.cash_initial_balance)||0,cashTitimangsa:x.cash_titimangsa||''
     };
     if(REAL_ROLE==='superadmin'&&rolesData) rolesData.forEach(r=>fresh.admins[r.user_id]={name:r.name,role:r.role});
     DB=fresh; takeSnapshot(); return true;
@@ -1318,7 +1318,7 @@ function renderBukuKas(){
     </tr>`;
   }).join('');
 
-  const kota=(DB.settings.clubAddress||'').split(',')[0].trim()||'Kota';
+  const kota=(DB.settings.cashTitimangsa||'').trim()||(DB.settings.clubAddress||'').split(',')[0].trim()||'Kota';
   const today=new Date();
   const signDate=`${kota}, ${today.getDate()} ${MONTHS[today.getMonth()]} ${today.getFullYear()}`;
 
@@ -1662,6 +1662,7 @@ function renderSetting(){
     nominal:()=>`<div class="card"><div class="card-head"><div class="card-title">💵 Nominal Pembayaran</div></div><div class="card-body"><div class="setting-row"><div><div class="lbl">Pembayaran Lapangan</div><div class="hint">Per kehadiran sesi</div></div><input type="number" id="set_field" value="${s.fieldPayment}"></div><div class="setting-row"><div><div class="lbl">Pembayaran Bulanan</div><div class="hint">Kewajiban rutin atlet aktif</div></div><input type="number" id="set_monthly" value="${s.monthlyPayment}"></div><div class="setting-row"><div><div class="lbl">Tanggal Cutoff</div><div class="hint">Daftar ≥ tgl ini dihitung 1 bulan penuh</div></div><input type="number" id="set_cutoff" value="${s.cutoffDate}"></div><div style="margin-top:14px;text-align:right"><button class="btn btn-primary btn-sm" onclick="saveSetNominal()">💾 Simpan</button></div></div></div>`,
     bukukas:()=>`<div class="card"><div class="card-head"><div class="card-title">📒 Pengaturan Buku Kas</div></div><div class="card-body">
       <div class="setting-row"><div><div class="lbl">Saldo Awal Manual</div><div class="hint">Dipakai hanya jika belum ada transaksi di bulan sebelumnya</div></div><input type="number" id="set_bk_awal" value="${s.cashInitialBalance||0}"></div>
+      <div class="setting-row"><div><div class="lbl">Tempat Titimangsa</div><div class="hint">Contoh: Pandeglang (tanggal otomatis mengikuti hari cetak)</div></div><input id="set_bk_titimangsa" placeholder="Kosongkan untuk ambil dari alamat club" value="${esc(s.cashTitimangsa||'')}"></div>
       <div class="setting-row"><div><div class="lbl">Penandatangan Kiri</div><div class="hint">Jabatan / nama ketua pada cetak PDF</div></div><input id="set_bk_sign1" value="${esc(s.cashSign1||'Ketua / Manajemen')}"></div>
       <div class="setting-row"><div><div class="lbl">Penandatangan Kanan</div><div class="hint">Jabatan / nama bendahara pada cetak PDF</div></div><input id="set_bk_sign2" value="${esc(s.cashSign2||'Bendahara / Admin')}"></div>
       <div style="margin-top:14px;text-align:right"><button class="btn btn-primary btn-sm" onclick="saveSetBukuKas()">💾 Simpan</button></div>
@@ -1754,6 +1755,7 @@ function saveWaTemplate(){ DB.settings.waTemplate=$('set_wa_template').value; sa
 function saveSetBukuKas(){
   Object.assign(DB.settings,{
     cashInitialBalance:parseInt($('set_bk_awal').value)||0,
+    cashTitimangsa:$('set_bk_titimangsa').value.trim(),
     cashSign1:$('set_bk_sign1').value.trim()||'Ketua / Manajemen',
     cashSign2:$('set_bk_sign2').value.trim()||'Bendahara / Admin'
   });
