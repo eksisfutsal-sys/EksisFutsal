@@ -226,6 +226,71 @@ td{padding:9px 11px;border-bottom:1px solid #F1F5F9;vertical-align:middle}tr:las
   .avatar{width:30px;height:30px;font-size:10px}
   .sidebar-user{padding:10px}
 }
+
+/* === BUKU KAS UMUM (SCOPED KE #page-bukukas) === */
+#page-bukukas .bk-controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+#page-bukukas .bk-controls select,#page-bukukas .bk-controls input{padding:7px 11px;border:1.5px solid #E2E8F0;border-radius:8px;font-size:12.5px;background:#fff;font-family:inherit;font-weight:500}
+#page-bukukas .bk-controls .spacer{flex:1}
+#page-bukukas .bk-summary-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+#page-bukukas .bk-sum-card{border-radius:10px;padding:14px 16px;text-align:center;border:1px solid #E2E8F0;background:#fff;box-shadow:0 1px 2px rgba(15,23,42,.03)}
+#page-bukukas .bk-sum-card .sum-val{font-size:20px;font-weight:800;line-height:1.2}
+#page-bukukas .bk-sum-card .sum-lbl{font-size:11.5px;font-weight:600;margin-top:3px;color:var(--mut)}
+#page-bukukas .bk-sum-card.awal{background:#F8FAFC;border-color:#E2E8F0}
+#page-bukukas .bk-sum-card.masuk{background:#DCFCE7;border-color:#86EFAC;color:#166534}
+#page-bukukas .bk-sum-card.masuk .sum-lbl{color:#166534}
+#page-bukukas .bk-sum-card.keluar{background:#FEE2E2;border-color:#FCA5A5;color:#991B1B}
+#page-bukukas .bk-sum-card.keluar .sum-lbl{color:#991B1B}
+#page-bukukas .bk-sum-card.akhir{background:#DBEAFE;border-color:#93C5FD;color:#1E40AF}
+#page-bukukas .bk-sum-card.akhir .sum-lbl{color:#1E40AF}
+#page-bukukas .bk-sheet-card{background:#fff;border:1px solid #E2E8F0;border-radius:10px;box-shadow:0 2px 6px rgba(15,23,42,.05);overflow:hidden}
+#page-bukukas .bk-sheet-head{padding:12px 16px;border-bottom:1px solid #E2E8F0;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:#fff}
+#page-bukukas .bk-sheet-title{font-weight:800;font-size:14px;display:flex;align-items:center;gap:8px}
+#page-bukukas .bk-badge-tx{background:#DCFCE7;color:#166534;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:700}
+#page-bukukas .bk-xl-wrap{overflow-x:auto;background:#fff}
+#page-bukukas table.bk-xl-table{width:100%;border-collapse:collapse;font-size:12.5px;background:#fff}
+#page-bukukas table.bk-xl-table th,#page-bukukas table.bk-xl-table td{border:1px solid #94A3B8;padding:6px 8px;vertical-align:middle}
+#page-bukukas table.bk-xl-table th{background:#E2E8F0;font-weight:700;text-align:center;text-transform:uppercase;font-size:11px;letter-spacing:.03em;color:#1E293B;white-space:nowrap;cursor:default}
+#page-bukukas table.bk-xl-table th:hover{background:#E2E8F0;color:#1E293B}
+#page-bukukas table.bk-xl-table td{height:34px}
+#page-bukukas table.bk-xl-table tr.bk-saldo-awal-row td{background:#F1F5F9;font-weight:700}
+#page-bukukas table.bk-xl-table tr.bk-auto-row td{background:#F8FAFC}
+#page-bukukas table.bk-xl-table tr:hover td{background:#F8FAFC}
+#page-bukukas table.bk-xl-table tr.bk-saldo-awal-row:hover td{background:#F1F5F9}
+#page-bukukas table.bk-xl-table td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+#page-bukukas table.bk-xl-table td.center{text-align:center}
+#page-bukukas table.bk-xl-table td.saldo-cell{text-align:right;font-weight:700;background:#F8FAFC;font-variant-numeric:tabular-nums;white-space:nowrap}
+#page-bukukas table.bk-xl-table tr.bk-saldo-awal-row td.saldo-cell{background:#E2E8F0}
+#page-bukukas .bk-xl-input{width:100%;border:none;background:transparent;font-family:inherit;font-size:12.5px;color:var(--txt);outline:none;padding:2px 3px;border-radius:3px}
+#page-bukukas .bk-xl-input:focus{background:#EFF6FF;box-shadow:0 0 0 2px #3B82F6}
+#page-bukukas .bk-xl-input.num{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+#page-bukukas .bk-xl-input.date{width:120px;text-align:center}
+#page-bukukas .bk-xl-input.ket{font-size:11.5px;color:#334155}
+#page-bukukas .bk-pill-ket{display:inline-block;padding:1px 6px;border-radius:4px;font-size:10px;font-weight:700}
+#page-bukukas .bk-k-manual{background:#FEF3C7;color:#92400E}
+#page-bukukas .bk-k-auto{background:#DBEAFE;color:#1E40AF}
+#page-bukukas .bk-k-lain{background:#F1F5F9;color:#334155}
+#page-bukukas tr.bk-total-row td{background:#E2E8F0;font-weight:800;border-top:2px solid #475569}
+#page-bukukas .bk-print-footer{display:none}
+@media(max-width:900px){#page-bukukas .bk-summary-grid{grid-template-columns:repeat(2,1fr)}}
+@media print{
+  #page-bukukas .bk-controls,#page-bukukas .bk-summary-grid,#page-bukukas .bk-sheet-head,#page-bukukas .col-aksi{display:none!important}
+  #page-bukukas .bk-sheet-card{border:none!important;box-shadow:none!important;border-radius:0!important;overflow:visible!important}
+  #page-bukukas .bk-xl-wrap{overflow:visible!important}
+  #page-bukukas table.bk-xl-table{font-size:9pt!important}
+  #page-bukukas table.bk-xl-table th,#page-bukukas table.bk-xl-table td{border:1px solid #000!important;padding:4px 6px!important;color:#000!important;height:auto!important}
+  #page-bukukas table.bk-xl-table th{background:#E2E8F0!important}
+  #page-bukukas table.bk-xl-table tr.bk-saldo-awal-row td{background:#F1F5F9!important}
+  #page-bukukas .bk-xl-input{box-shadow:none!important;background:transparent!important;padding:0!important;border:none!important;color:#000!important}
+  #page-bukukas .bk-print-footer{display:block!important;margin-top:14px;page-break-inside:avoid}
+  #page-bukukas .bk-print-summary-table{width:55%;margin-left:auto;border-collapse:collapse;font-size:9.5pt;margin-bottom:18px}
+  #page-bukukas .bk-print-summary-table td{padding:4px 8px;border:1px solid #000}
+  #page-bukukas .bk-print-summary-table td:first-child{font-weight:700;background:#F8FAFC}
+  #page-bukukas .bk-print-summary-table td:last-child{text-align:right;font-weight:700}
+  #page-bukukas .bk-print-sign{display:flex;justify-content:space-between;margin-top:24px;font-size:9.5pt;text-align:center;page-break-inside:avoid}
+  #page-bukukas .bk-print-sign-box{width:200px}
+  #page-bukukas .bk-print-sign-space{height:55px}
+  #page-bukukas .bk-print-sign-name{font-weight:700;text-decoration:underline}
+}
 </style>
 </head>
 <body>
@@ -327,10 +392,10 @@ td{padding:9px 11px;border-bottom:1px solid #F1F5F9;vertical-align:middle}tr:las
 
 <script>
 const $=id=>document.getElementById(id), MONTHS=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'], MS=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Ags','Sep','Okt','Nov','Des'];
-let ROLE_ACCESS={superadmin:['dashboard','kalender','database','presensi','progres','pembayaran','akunsiswa','setting'],coach:['kalender','progres'],fieldadmin:['kalender','presensi'],payadmin:['kalender','pembayaran'],athlete:['kalender','akunsiswa']};
+let ROLE_ACCESS={superadmin:['dashboard','kalender','database','presensi','progres','pembayaran','bukukas','akunsiswa','setting'],coach:['kalender','progres'],fieldadmin:['kalender','presensi'],payadmin:['kalender','pembayaran','bukukas'],athlete:['kalender','akunsiswa']};
 const ROLE_LABELS={superadmin:'Super Admin',coach:'Pelatih',fieldadmin:'Admin Lapangan',payadmin:'Admin Pembayaran',athlete:'Atlet'};
-const PAGE_LABELS={dashboard:'Dashboard',kalender:'Kalender Program',database:'Database',presensi:'Presensi',progres:'Progres Latihan',pembayaran:'Pembayaran',akunsiswa:'Akun Siswa',setting:'Setting'};
-const PAGE_ICONS={dashboard:'🏠',kalender:'📅',database:'👥',presensi:'✅',progres:'📈',pembayaran:'💰',akunsiswa:'🎓',setting:'⚙️'};
+const PAGE_LABELS={dashboard:'Dashboard',kalender:'Kalender Program',database:'Database',presensi:'Presensi',progres:'Progres Latihan',pembayaran:'Pembayaran',bukukas:'Buku Kas',akunsiswa:'Akun Siswa',setting:'Setting'};
+const PAGE_ICONS={dashboard:'🏠',kalender:'📅',database:'👥',presensi:'✅',progres:'📈',pembayaran:'💰',bukukas:'📒',akunsiswa:'🎓',setting:'⚙️'};
 const EMAIL_DOMAIN='@futsalclub.local';
 
 // === HELPER LOADING ===
@@ -372,7 +437,16 @@ function closeSidebar(){ $('sidebar').classList.remove('open'); $('sidebarOverla
 const SUPABASE_URL='https://thegfekkuatqvapdngtt.supabase.co', SUPABASE_ANON_KEY='sb_publishable_ndkiv8b_M6W-SvEqtHqgOg_WvSc888q';
 let sb=null, REAL_ROLE=null, SNAP={}, ITEM_BY_NAME={}, ITEM_BY_ID={};
 try{ sb=supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY); }catch(e){ console.error('Supabase init',e); }
-const emptyDB=()=>({admins:{},athletes:[],coaches:[],schedules:[],events:[],attendance:[],progress:[],fieldPayments:[],monthlyPayments:[],settings:{fieldPayment:10000,monthlyPayment:150000,cutoffDate:21,locations:[],defaultLocation:'',clubName:'FutsalClub App',clubAddress:'',clubPhone:'',clubEmail:'',clubLogo:'',loginHero:'',waTemplate:''},curriculum:[]});
+const emptyDB=()=>({
+  admins:{},athletes:[],coaches:[],schedules:[],events:[],attendance:[],progress:[],
+  fieldPayments:[],monthlyPayments:[],cashEntries:[],
+  settings:{
+    fieldPayment:10000,monthlyPayment:150000,cutoffDate:21,locations:[],defaultLocation:'',
+    clubName:'FutsalClub App',clubAddress:'',clubPhone:'',clubEmail:'',clubLogo:'',loginHero:'',waTemplate:'',
+    cashSign1:'Ketua / Manajemen',cashSign2:'Bendahara / Admin',cashInitialBalance:0
+  },
+  curriculum:[]
+});
 let DB=emptyDB();
 const t5=v=>v?String(v).slice(0,5):'';
 
@@ -398,6 +472,9 @@ const SYNC=[
   {t:'monthly_payments',key:'monthlyPayments',roles:['superadmin','payadmin'],conflict:'athlete_id,month,year',ord:['id'],
    row:p=>({id:p.id,athlete_id:p.athleteId,month:parseInt(p.month),year:parseInt(p.year)||2026,amount:parseInt(p.amount)||0,status:p.status||'belum',paid_at:p.paidAt||null}),
    from:r=>({id:r.id,athleteId:r.athlete_id,month:r.month,year:r.year,amount:r.amount,status:r.status,paidAt:r.paid_at})},
+  {t:'cash_entries',key:'cashEntries',roles:['superadmin','payadmin'],conflict:'id',ord:['date','created_at','id'],
+   row:c=>({id:c.id,date:c.date,uraian:c.uraian||'',type:c.type==='keluar'?'keluar':'masuk',amount:parseInt(c.amount)||0,ket:c.ket||'Manual'}),
+   from:r=>({id:r.id,date:r.date,uraian:r.uraian||'',type:r.type||'masuk',amount:Number(r.amount)||0,ket:r.ket||'Manual'})},
   {t:'progress',key:'progress',roles:['superadmin','coach'],conflict:'athlete_id,item_id,month,year',ord:['id'],
    row:p=>{ const iid=ITEM_BY_NAME[p.item]; return iid?{id:p.id,athlete_id:p.athleteId,item_id:iid,month:parseInt(p.month),year:parseInt(p.year)||2026,score:p.score||'Belum Dinilai',note:p.note||''}:null; },
    from:r=>({id:r.id,athleteId:r.athlete_id,item:ITEM_BY_ID[r.item_id]||'',month:r.month,year:r.year,score:r.score,note:r.note||'',updatedAt:r.updated_at})}
@@ -412,7 +489,7 @@ async function fetchAll(t,orders=[]){
   }
   return out;
 }
-const settingsRow=()=>{ const s=DB.settings; return {id:1,field_payment:parseInt(s.fieldPayment)||0,monthly_payment:parseInt(s.monthlyPayment)||0,cutoff_date:parseInt(s.cutoffDate)||21,club_name:s.clubName||'FutsalClub App',club_address:s.clubAddress||null,club_phone:s.clubPhone||null,club_email:s.clubEmail||null,club_logo:s.clubLogo||null,login_hero:s.loginHero||null,wa_template:s.waTemplate||null}; };
+const settingsRow=()=>{ const s=DB.settings; return {id:1,field_payment:parseInt(s.fieldPayment)||0,monthly_payment:parseInt(s.monthlyPayment)||0,cutoff_date:parseInt(s.cutoffDate)||21,club_name:s.clubName||'FutsalClub App',club_address:s.clubAddress||null,club_phone:s.clubPhone||null,club_email:s.clubEmail||null,club_logo:s.clubLogo||null,login_hero:s.loginHero||null,wa_template:s.waTemplate||null,cash_sign1:s.cashSign1||'Ketua / Manajemen',cash_sign2:s.cashSign2||'Bendahara / Admin',cash_initial_balance:parseInt(s.cashInitialBalance)||0}; };
 function takeSnapshot(){
   SYNC.forEach(s=>{ const m={}; DB[s.key].map(s.row).filter(Boolean).forEach(r=>m[r.id]=JSON.stringify(r)); SNAP[s.t]=m; });
   SNAP.settings=JSON.stringify(settingsRow()); SNAP.loc=JSON.stringify({n:DB.settings.locations,d:DB.settings.defaultLocation}); SNAP.locNames=[...DB.settings.locations];
@@ -449,7 +526,8 @@ async function loadAll(){
     fresh.settings={
       fieldPayment:x.field_payment??10000,monthlyPayment:x.monthly_payment??150000,cutoffDate:x.cutoff_date||21,
       locations:locs.map(l=>l.name),defaultLocation:(locs.find(l=>l.is_default)||locs[0]||{}).name||'',
-      clubName:x.club_name||'FutsalClub App',clubAddress:x.club_address||'',clubPhone:x.club_phone||'',clubEmail:x.club_email||'',clubLogo:x.club_logo||'',loginHero:x.login_hero||'',waTemplate:x.wa_template||''
+      clubName:x.club_name||'FutsalClub App',clubAddress:x.club_address||'',clubPhone:x.club_phone||'',clubEmail:x.club_email||'',clubLogo:x.club_logo||'',loginHero:x.login_hero||'',waTemplate:x.wa_template||'',
+      cashSign1:x.cash_sign1||'Ketua / Manajemen',cashSign2:x.cash_sign2||'Bendahara / Admin',cashInitialBalance:Number(x.cash_initial_balance)||0
     };
     if(REAL_ROLE==='superadmin'&&rolesData) rolesData.forEach(r=>fresh.admins[r.user_id]={name:r.name,role:r.role});
     DB=fresh; takeSnapshot(); return true;
@@ -512,6 +590,7 @@ let CURRENT_USER=null, CURRENT_ROLE='superadmin', ACTIVE_PAGE='dashboard', FILTE
 let DB_TAB='atlet', JADWAL_MONTH='12', JADWAL_YEAR='2026', PRES_TAB='isi', PRES_MONTH='12', PRES_YEAR='2026', PRES_PERTEMUAN='', PRES_SESSION_ID='', PRES_ATHLETE_ID='';
 let PRES_FILTER={name:'',ku:'',status:''}, PRES_SORT={key:'name',dir:'asc'}, REKAP_FILTER={name:'',ku:''}, REKAP_SORT={key:'name',dir:'asc'};
 let PROG_ATHLETE_ID='', PROG_MONTH='12', PAY_TAB='lapangan', PAY_MONTH='12', PAY_EDIT_MODE=false, PAY_FILTER={name:''}, PAY_SORT={key:'name',dir:'asc'};
+let BK_MONTH=String(new Date().getMonth()+1), BK_YEAR=String(new Date().getFullYear());
 let SET_TAB='nominal', AKUN_ATHLETE_ID='', importedData=null, CAL_MONTH='12', CAL_YEAR='2026';
 
 const uid=()=>window.crypto?.randomUUID?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16);});
@@ -559,7 +638,6 @@ async function doLogin(){
   if(!sb) return alert('Supabase belum dikonfigurasi (isi SUPABASE_URL dan SUPABASE_ANON_KEY).');
   if(!u||!p) return alert('Isi email & password');
   
-  // Jika user mengetik ID Atlet (7 digit angka) dan tidak ada @, ubah ke email semu
   let email = u;
   if(!u.includes('@')) email = u + EMAIL_DOMAIN;
   
@@ -583,7 +661,6 @@ function applySettingsToUI(){
   document.querySelectorAll('.logo-icon').forEach(el=>{ el.style.backgroundImage=logo?`url(${logo})`:''; el.textContent=logo?'':'⚽'; });
   if($('loginHeroContainer')) $('loginHeroContainer').innerHTML=DB.settings.loginHero||'';
 }
-// Panggil Edge Function 'reset-password' dan tampilkan pesan error asli dari server
 async function callEdge(body){
   const { data, error } = await sb.functions.invoke('reset-password', { body });
   if(error){
@@ -600,7 +677,6 @@ async function doRegister(){
   if(!name||!bd||!phone) return alert('Isi field bertanda *');
   showLoading('Mendaftarkan akun...','Mohon tunggu sebentar');
   try{
-    // ID atlet, cek nama unik, dan pembuatan akun dilakukan di server
     const res=await callEdge({action:'register_athlete',name,gender:$('regGender').value,birth_place:$('regBirthPlace').value.trim(),birth_date:bd,school:$('regSchool').value.trim(),parent_phone:phone,address:$('regAddress').value.trim()});
     hideLoading();
     alert(`✅ Pendaftaran Berhasil!\n\nHalo ${name}.\n\n🆔 ID Atlet Anda: ${res.id}\n🔑 Password Awal: 123456\n\n⚠️ STATUS: MENUNGGU PERSETUJUAN ADMIN.\nSetelah disetujui, login dengan ID dan password di atas. Anda akan diminta membuat password baru saat login pertama.`);
@@ -634,7 +710,7 @@ function showPage(name){
   el.classList.add('active'); document.querySelector(`.nav-item[data-page="${name}"]`)?.classList.add('active'); document.querySelector(`.sheet-tab[data-page="${name}"]`)?.classList.add('active');
   $('pageLabel').textContent=PAGE_LABELS[name]||name; renderPage(name);
 }
-const renderers={dashboard:renderDashboard,kalender:renderKalender,database:renderDatabase,presensi:renderPresensi,progres:renderProgres,pembayaran:renderPembayaran,akunsiswa:renderAkunSiswa,setting:renderSetting};
+const renderers={dashboard:renderDashboard,kalender:renderKalender,database:renderDatabase,presensi:renderPresensi,progres:renderProgres,pembayaran:renderPembayaran,bukukas:renderBukuKas,akunsiswa:renderAkunSiswa,setting:renderSetting};
 function renderPage(n){ try{ renderers[n]?.(); }catch(e){ console.error('[renderPage]',n,e); } }
 
 // Modals, Sort & Filter
@@ -848,7 +924,6 @@ async function saveAtletForm(id){
       data.approved = true;
       data.createdAt = new Date().toISOString();
       
-      // Jika admin memilih untuk membuatkan akun login
       if($('f_atl_create').value === 'yes') {
         const email = newId + EMAIL_DOMAIN;
         const pass = '123456';
@@ -921,7 +996,7 @@ async function savePelatihForm(id){
   showLoading('Menyimpan data...', 'Memproses form');
   try {
     let akunBaru=false;
-    if(email && pass) {   // berlaku untuk pelatih baru maupun edit pelatih yang belum punya akun
+    if(email && pass) {
       const res = await callEdge({ action: 'create_user', email, password: pass, role: 'coach', name: name });
       d.authUserId = res.user_id;
       akunBaru=true;
@@ -943,7 +1018,7 @@ async function savePelatihForm(id){
 async function deletePelatih(id){
   const c=getCoach(id); if(!c) return;
   let akunId=c.authUserId||null, akunEmail='', banyak=false;
-  if(!akunId && sb){   // pelatih lama belum tertaut: cari akun berperan coach dengan nama yang sama
+  if(!akunId && sb){
     showLoading('Memeriksa akun login...','Mohon tunggu');
     try{
       const r=await callEdge({action:'list_users'});
@@ -1151,9 +1226,270 @@ function updateRekapField(athId,val){
 }
 function updateRekapMonthly(athId,val){ const m=DB.monthlyPayments.find(p=>p.athleteId===athId&&String(p.month)===String(PAY_MONTH)); if(m){ m.amount=parseInt(val)||0; saveDB(); } }
 
+// ==================== BUKU KAS UMUM (HIBRIDA: AUTO + MANUAL) ====================
+function getBukuKasAutoEntries(){
+  const list=[];
+  (DB.fieldPayments||[]).forEach(p=>{
+    if(p.status!=='lunas') return;
+    const ath=getAthlete(p.athleteId), ses=getSchedule(p.scheduleId);
+    const dt=p.paidAt?String(p.paidAt).slice(0,10):(ses?.date||'');
+    if(!dt) return;
+    const labelSes=ses?` P${ses.pertemuan} S${ses.sessionNo}`:'';
+    list.push({
+      id:'auto_fp_'+p.id, date:dt,
+      uraian:`Pembayaran Lapangan${labelSes} (${ath?.name||'Atlet'})`,
+      type:'masuk', amount:Number(p.amount)||0, ket:'Auto', isAuto:true
+    });
+  });
+  (DB.monthlyPayments||[]).forEach(p=>{
+    if(p.status!=='lunas') return;
+    const ath=getAthlete(p.athleteId);
+    const dt=p.paidAt?String(p.paidAt).slice(0,10):`${p.year||new Date().getFullYear()}-${String(p.month||1).padStart(2,'0')}-01`;
+    list.push({
+      id:'auto_mp_'+p.id, date:dt,
+      uraian:`Pembayaran Bulanan/SPP ${monthName(+p.month)} ${p.year} (${ath?.name||'Atlet'})`,
+      type:'masuk', amount:Number(p.amount)||0, ket:'Auto', isAuto:true
+    });
+  });
+  return list;
+}
+
+function getAllBukuKasEntries(){
+  const manuals=(DB.cashEntries||[]).map(c=>({...c,isAuto:false}));
+  return [...getBukuKasAutoEntries(),...manuals];
+}
+
+function getBkSaldoAwal(month,year){
+  const m=+month, y=+year;
+  const before=getAllBukuKasEntries().filter(t=>{
+    if(!t.date) return false;
+    const p=String(t.date).split('-'), ty=+p[0], tm=+p[1];
+    return (ty<y)||(ty===y&&tm<m);
+  });
+  if(before.length===0) return Number(DB.settings.cashInitialBalance)||0;
+  return before.reduce((s,t)=>s+(t.type==='masuk'?Number(t.amount||0):-Number(t.amount||0)),0);
+}
+
+function getBkMonthEntries(month,year){
+  const m=+month, y=+year;
+  return getAllBukuKasEntries()
+    .filter(t=>{
+      if(!t.date) return false;
+      const p=String(t.date).split('-');
+      return +p[1]===m && +p[0]===y;
+    })
+    .sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(a.isAuto===b.isAuto?String(a.id).localeCompare(String(b.id)):(a.isAuto?-1:1)));
+}
+
+function setBkPeriod(f,v){
+  if(f==='month') BK_MONTH=String(v); else BK_YEAR=String(v);
+  renderBukuKas();
+}
+
+function renderBukuKas(){
+  const el=$('page-bukukas'); if(!el) return;
+  const nowY=new Date().getFullYear();
+  const yOpts=Array.from({length:7},(_,i)=>nowY-2+i).map(y=>`<option value="${y}"${String(BK_YEAR)===String(y)?' selected':''}>${y}</option>`).join('');
+  const m=+BK_MONTH, y=+BK_YEAR, periodText=`${monthName(m)} ${y}`;
+  const saldoAwal=getBkSaldoAwal(m,y), txs=getBkMonthEntries(m,y);
+  let totalMasuk=0, totalKeluar=0;
+  txs.forEach(t=>{ if(t.type==='masuk') totalMasuk+=Number(t.amount||0); else totalKeluar+=Number(t.amount||0); });
+  const saldoAkhir=saldoAwal+totalMasuk-totalKeluar;
+
+  let running=saldoAwal;
+  const rowsHtml=txs.map((t,idx)=>{
+    const amt=Number(t.amount||0), masuk=t.type==='masuk'?amt:0, keluar=t.type==='keluar'?amt:0;
+    running+=masuk-keluar;
+    if(t.isAuto){
+      return `<tr class="bk-auto-row" data-id="${t.id}">
+        <td class="center">${idx+1}</td>
+        <td class="center">${fmtDate(t.date)}</td>
+        <td>${esc(t.uraian)}</td>
+        <td class="num">${masuk?masuk.toLocaleString('id-ID'):'0'}</td>
+        <td class="num">0</td>
+        <td class="saldo-cell">${fmtMoney(running)}</td>
+        <td class="center"><span class="bk-pill-ket bk-k-auto">Auto</span></td>
+        <td class="center col-aksi no-print" style="color:var(--mut);font-size:10.5px">Terkunci</td>
+      </tr>`;
+    }
+    return `<tr data-id="${t.id}">
+      <td class="center">${idx+1}</td>
+      <td class="center"><input type="date" class="bk-xl-input date" value="${esc(t.date)}" onchange="bkUpdateField('${t.id}','date',this.value)"></td>
+      <td><input type="text" class="bk-xl-input" value="${esc(t.uraian)}" placeholder="Tulis uraian..." oninput="bkUpdateField('${t.id}','uraian',this.value)"></td>
+      <td class="num"><input type="text" class="bk-xl-input num" value="${masuk?masuk.toLocaleString('id-ID'):'0'}" oninput="bkAmountInput(event,'${t.id}','masuk')" onfocus="this.select()"></td>
+      <td class="num"><input type="text" class="bk-xl-input num" value="${keluar?keluar.toLocaleString('id-ID'):'0'}" oninput="bkAmountInput(event,'${t.id}','keluar')" onfocus="this.select()"></td>
+      <td class="saldo-cell">${fmtMoney(running)}</td>
+      <td class="center"><input type="text" class="bk-xl-input ket" style="text-align:center" value="${esc(t.ket||'Manual')}" placeholder="Manual" oninput="bkUpdateField('${t.id}','ket',this.value)"></td>
+      <td class="center col-aksi no-print">
+        <button class="btn btn-xs btn-outline" title="Duplikat" onclick="bkDuplicateRow('${t.id}')">⧉</button>
+        <button class="btn btn-xs btn-danger" title="Hapus" onclick="bkDeleteRow('${t.id}')">✕</button>
+      </td>
+    </tr>`;
+  }).join('');
+
+  const kota=(DB.settings.clubAddress||'').split(',')[0].trim()||'Kota';
+  const today=new Date();
+  const signDate=`${kota}, ${today.getDate()} ${MONTHS[today.getMonth()]} ${today.getFullYear()}`;
+
+  el.innerHTML=`
+    <div class="bk-controls no-print">
+      <select onchange="setBkPeriod('month',this.value)">${mOpts(BK_MONTH)}</select>
+      <select onchange="setBkPeriod('year',this.value)">${yOpts}</select>
+      <button class="btn btn-primary btn-sm" onclick="bkAddRow('masuk')">+ Tambah Pemasukan</button>
+      <button class="btn btn-danger btn-sm" onclick="bkAddRow('keluar')">+ Tambah Pengeluaran</button>
+      <div class="spacer"></div>
+      <button class="btn btn-outline btn-sm" onclick="bkExportExcel()">📤 Export Excel</button>
+      <button class="btn btn-outline btn-sm" onclick="printPage()">🖨️ Print</button>
+    </div>
+    <div class="bk-summary-grid no-print">
+      <div class="bk-sum-card awal"><div class="sum-val" id="bkCardAwal">${fmtMoney(saldoAwal)}</div><div class="sum-lbl">Saldo Awal</div></div>
+      <div class="bk-sum-card masuk"><div class="sum-val" id="bkCardMasuk">${fmtMoney(totalMasuk)}</div><div class="sum-lbl">Total Pemasukan</div></div>
+      <div class="bk-sum-card keluar"><div class="sum-val" id="bkCardKeluar">${fmtMoney(totalKeluar)}</div><div class="sum-lbl">Total Pengeluaran</div></div>
+      <div class="bk-sum-card akhir"><div class="sum-val" id="bkCardAkhir">${fmtMoney(saldoAkhir)}</div><div class="sum-lbl">Saldo Akhir</div></div>
+    </div>
+    <div class="bk-sheet-card">
+      <div class="bk-sheet-head no-print">
+        <div class="bk-sheet-title">📒 Buku Kas Umum · ${periodText}</div>
+        <span class="bk-badge-tx">${txs.length} transaksi</span>
+      </div>
+      <div class="bk-xl-wrap">
+        <table class="bk-xl-table">
+          <thead>
+            <tr>
+              <th style="width:42px">No</th>
+              <th style="width:125px">Tanggal</th>
+              <th>Uraian</th>
+              <th style="width:130px">Pemasukan</th>
+              <th style="width:130px">Pengeluaran</th>
+              <th style="width:135px">Saldo</th>
+              <th style="width:110px">Ket</th>
+              <th class="col-aksi no-print" style="width:74px">Aksi</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="bk-saldo-awal-row">
+              <td class="center">-</td>
+              <td class="center">${fmtDate(`${y}-${String(m).padStart(2,'0')}-01`)}</td>
+              <td>Saldo Awal</td>
+              <td class="num">0</td>
+              <td class="num">0</td>
+              <td class="saldo-cell">${fmtMoney(saldoAwal)}</td>
+              <td class="center"><span class="bk-pill-ket bk-k-lain">Saldo sebelumnya</span></td>
+              <td class="center col-aksi no-print">-</td>
+            </tr>
+            ${rowsHtml||'<tr><td colspan="8" style="text-align:center;padding:24px;color:#64748B">Belum ada transaksi bulan ini.</td></tr>'}
+            <tr class="bk-total-row">
+              <td colspan="3" style="text-align:right">TOTAL BULAN ${MONTHS[m-1].toUpperCase()} ${y}</td>
+              <td class="num" id="bkTotalMasuk">${fmtMoney(totalMasuk)}</td>
+              <td class="num" id="bkTotalKeluar">${fmtMoney(totalKeluar)}</td>
+              <td class="saldo-cell" id="bkTotalAkhir">${fmtMoney(saldoAkhir)}</td>
+              <td colspan="2" class="col-aksi center">Saldo Akhir</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="bk-print-footer">
+      <table class="bk-print-summary-table">
+        <tr><td>Saldo Awal</td><td id="bkPrAwal">${fmtMoney(saldoAwal)}</td></tr>
+        <tr><td>Total Pemasukan</td><td id="bkPrMasuk">${fmtMoney(totalMasuk)}</td></tr>
+        <tr><td>Total Pengeluaran</td><td id="bkPrKeluar">${fmtMoney(totalKeluar)}</td></tr>
+        <tr><td>Saldo Akhir</td><td id="bkPrAkhir">${fmtMoney(saldoAkhir)}</td></tr>
+      </table>
+      <div class="bk-print-sign">
+        <div class="bk-print-sign-box">
+          <div>Mengetahui,</div>
+          <div>${esc(DB.settings.cashSign1||'Ketua / Manajemen')}</div>
+          <div class="bk-print-sign-space"></div>
+          <div class="bk-print-sign-name">( .................................... )</div>
+        </div>
+        <div class="bk-print-sign-box">
+          <div>${esc(signDate)}</div>
+          <div>${esc(DB.settings.cashSign2||'Bendahara / Admin')}</div>
+          <div class="bk-print-sign-space"></div>
+          <div class="bk-print-sign-name">( .................................... )</div>
+        </div>
+      </div>
+    </div>`;
+}
+
+function bkAddRow(type){
+  const today=new Date();
+  let dateStr=today.toISOString().slice(0,10);
+  if(today.getMonth()+1!==+BK_MONTH||today.getFullYear()!==+BK_YEAR) dateStr=`${BK_YEAR}-${String(BK_MONTH).padStart(2,'0')}-01`;
+  const row={id:uid(),date:dateStr,uraian:type==='masuk'?'Pemasukan Lain':'Pengeluaran Baru',type,amount:0,ket:'Manual'};
+  DB.cashEntries.push(row); saveDB(); renderBukuKas();
+  setTimeout(()=>{
+    const inp=document.querySelector(`#page-bukukas tr[data-id="${row.id}"] input[type="text"]`);
+    if(inp){ inp.focus(); inp.select(); }
+  },40);
+}
+
+function bkUpdateField(id,field,val){
+  const t=DB.cashEntries.find(x=>x.id===id); if(!t) return;
+  t[field]=val; saveDB();
+  if(field==='date') renderBukuKas();
+}
+
+function bkAmountInput(e,id,colType){
+  const num=parseInt(e.target.value.replace(/[^0-9]/g,''),10)||0;
+  const t=DB.cashEntries.find(x=>x.id===id); if(!t) return;
+  t.type=colType; t.amount=num;
+  e.target.value=num?num.toLocaleString('id-ID'):'0';
+  saveDB();
+  const saldoAwal=getBkSaldoAwal(BK_MONTH,BK_YEAR), txs=getBkMonthEntries(BK_MONTH,BK_YEAR);
+  let totalMasuk=0, totalKeluar=0, running=saldoAwal;
+  txs.forEach(x=>{
+    const a=Number(x.amount||0);
+    if(x.type==='masuk'){ totalMasuk+=a; running+=a; } else { totalKeluar+=a; running-=a; }
+    const cell=document.querySelector(`#page-bukukas tr[data-id="${x.id}"] .saldo-cell`);
+    if(cell) cell.textContent=fmtMoney(running);
+  });
+  const saldoAkhir=saldoAwal+totalMasuk-totalKeluar;
+  [['bkCardAwal',saldoAwal],['bkCardMasuk',totalMasuk],['bkCardKeluar',totalKeluar],['bkCardAkhir',saldoAkhir],
+   ['bkTotalMasuk',totalMasuk],['bkTotalKeluar',totalKeluar],['bkTotalAkhir',saldoAkhir],
+   ['bkPrAwal',saldoAwal],['bkPrMasuk',totalMasuk],['bkPrKeluar',totalKeluar],['bkPrAkhir',saldoAkhir]]
+   .forEach(([k,v])=>{ if($(k)) $(k).textContent=fmtMoney(v); });
+}
+
+async function bkDeleteRow(id){
+  if(!await askConfirm('Hapus baris transaksi ini?')) return;
+  DB.cashEntries=DB.cashEntries.filter(x=>x.id!==id); saveDB(); renderBukuKas();
+}
+
+function bkDuplicateRow(id){
+  const t=DB.cashEntries.find(x=>x.id===id); if(!t) return;
+  DB.cashEntries.push({...t,id:uid()}); saveDB(); renderBukuKas();
+}
+
+function bkExportExcel(){
+  if(typeof XLSX==='undefined') return alert('Library Excel belum termuat');
+  const m=+BK_MONTH, y=+BK_YEAR, periodText=`${monthName(m)} ${y}`;
+  const saldoAwal=getBkSaldoAwal(m,y), txs=getBkMonthEntries(m,y);
+  const aoa=[
+    [DB.settings.clubName||'NAMA CLUB'],
+    [DB.settings.clubAddress||''],
+    ['BUKU KAS UMUM'],
+    ['Periode: '+periodText],[],
+    ['No','Tanggal','Uraian','Pemasukan','Pengeluaran','Saldo','Ket'],
+    ['-',`${y}-${String(m).padStart(2,'0')}-01`,'Saldo Awal',0,0,saldoAwal,'Saldo bulan sebelumnya']
+  ];
+  let running=saldoAwal, totalMasuk=0, totalKeluar=0;
+  txs.forEach((t,idx)=>{
+    const a=Number(t.amount||0), masuk=t.type==='masuk'?a:0, keluar=t.type==='keluar'?a:0;
+    totalMasuk+=masuk; totalKeluar+=keluar; running+=masuk-keluar;
+    aoa.push([idx+1,t.date,t.uraian,masuk,keluar,running,t.isAuto?'Auto':(t.ket||'Manual')]);
+  });
+  aoa.push(['','','TOTAL',totalMasuk,totalKeluar,running,'']);
+  const ws=XLSX.utils.aoa_to_sheet(aoa);
+  ws['!cols']=[{wch:5},{wch:13},{wch:42},{wch:15},{wch:15},{wch:15},{wch:14}];
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,ws,'Buku Kas');
+  XLSX.writeFile(wb,`Buku_Kas_${monthName(m)}_${y}.xlsx`);
+}
+
 // AKUN SISWA
 const setAkunAthlete=id=>{ AKUN_ATHLETE_ID=id; renderAkunSiswa(); };
-// Ringkasan progres: nilai TERBARU tiap item (lintas bulan). Persentase maksimum 100%.
 function progressSummary(athId){
   const latest={};
   DB.progress.forEach(p=>{
@@ -1220,8 +1556,6 @@ function renderAkunSiswa(){
 }
 function confirmAttend(sid,aid,st){ let r=DB.attendance.find(a=>a.scheduleId===sid&&a.athleteId===aid); if(r) r.athleteConfirmed=st; else DB.attendance.push({id:uid(),scheduleId:sid,athleteId:aid,status:'',note:'',athleteConfirmed:st}); saveDB(); renderAkunSiswa(); alert('✅ Konfirmasi terkirim: '+(st==='hadir'?'Hadir':'Tidak Hadir')); }
 
-// === FUNGSI GENERATE WA (DENGAN DATA PROGRES) ===
-// Ubah nomor HP ke format internasional untuk WhatsApp (62...). Menerima 08..., 8..., 62..., +62 dan tanda baca. Mengembalikan null jika bukan nomor HP.
 function waNumber(raw){
   const s=String(raw||'');
   if(/[A-Za-z]/.test(s)) return null;
@@ -1252,7 +1586,6 @@ function generateWA(athId){
   const allP = [...validFieldPays.map(p => ({...p})), ...validMonthlyPays.map(p => ({...p}))];
   const due = allP.filter(p => p.status === 'belum').reduce((s,p) => s + p.amount, 0);
 
-  // --- Ambil data PROGRES (nilai terbaru per item) ---
   const ps = progressSummary(ath.id);
   const pct = ps.pct, catSummary = ps.catSummary;
   const perluTingkat = ps.perlu || '-', rekomendasi = ps.rekom || '-';
@@ -1261,7 +1594,6 @@ function generateWA(athId){
     return found ? catSummary[found] : '-';
   };
 
-  // Placeholder replacement
   let tmpl = DB.settings.waTemplate || "Halo Bapak/Ibu Orang Tua dari {nama},\n\nKami dari manajemen {club} ingin menginformasikan bahwa ananda tercatat hadir sebanyak {hadir} sesi.\n\nTotal tunggakan saat ini adalah sebesar {tunggakan}.\n\nMohon kesediaannya untuk melakukan pembayaran. Terima kasih.";
   
   let msg = tmpl
@@ -1282,10 +1614,9 @@ function generateWA(athId){
 
 // SETTING
 const setSetTab=t=>{ SET_TAB=t; renderSetting(); }, formatDoc=(c,v)=>{ document.execCommand(c,false,v); $('editorContent').focus(); };
-// === AKUN ADMIN & PELATIH (Setting > User) ===
 let STAFF_LIST=null, STAFF_ERR='';
 async function loadStaff(){
-  STAFF_LIST=[]; STAFF_ERR='';   // tandai sedang/sudah dimuat agar tidak berulang
+  STAFF_LIST=[]; STAFF_ERR='';
   try{ const r=await callEdge({action:'list_users'}); STAFF_LIST=r.users||[]; }
   catch(e){ STAFF_ERR=e.message; }
   if(SET_TAB==='user') renderSetting();
@@ -1335,9 +1666,15 @@ async function deleteAdmin(userId,label){
 }
 
 function renderSetting(){
-  const tabs=[['nominal','💵 Nominal'],['lokasi','📍 Lokasi'],['kurikulum','📚 Kurikulum'],['profil','🏟️ Profil Club'],['login','🖥️ Tampilan Depan'],['wa','💬 Template WA'],['user','👤 User'],['log','📜 Log']].map(([k,l])=>`<div class="tab ${SET_TAB===k?'active':''}" onclick="setSetTab('${k}')">${l}</div>`).join('');
+  const tabs=[['nominal','💵 Nominal'],['bukukas','📒 Buku Kas'],['lokasi','📍 Lokasi'],['kurikulum','📚 Kurikulum'],['profil','🏟️ Profil Club'],['login','🖥️ Tampilan Depan'],['wa','💬 Template WA'],['user','👤 User'],['log','📜 Log']].map(([k,l])=>`<div class="tab ${SET_TAB===k?'active':''}" onclick="setSetTab('${k}')">${l}</div>`).join('');
   const s=DB.settings, views={
     nominal:()=>`<div class="card"><div class="card-head"><div class="card-title">💵 Nominal Pembayaran</div></div><div class="card-body"><div class="setting-row"><div><div class="lbl">Pembayaran Lapangan</div><div class="hint">Per kehadiran sesi</div></div><input type="number" id="set_field" value="${s.fieldPayment}"></div><div class="setting-row"><div><div class="lbl">Pembayaran Bulanan</div><div class="hint">Kewajiban rutin atlet aktif</div></div><input type="number" id="set_monthly" value="${s.monthlyPayment}"></div><div class="setting-row"><div><div class="lbl">Tanggal Cutoff</div><div class="hint">Daftar ≥ tgl ini dihitung 1 bulan penuh</div></div><input type="number" id="set_cutoff" value="${s.cutoffDate}"></div><div style="margin-top:14px;text-align:right"><button class="btn btn-primary btn-sm" onclick="saveSetNominal()">💾 Simpan</button></div></div></div>`,
+    bukukas:()=>`<div class="card"><div class="card-head"><div class="card-title">📒 Pengaturan Buku Kas</div></div><div class="card-body">
+      <div class="setting-row"><div><div class="lbl">Saldo Awal Manual</div><div class="hint">Dipakai hanya jika belum ada transaksi di bulan sebelumnya</div></div><input type="number" id="set_bk_awal" value="${s.cashInitialBalance||0}"></div>
+      <div class="setting-row"><div><div class="lbl">Penandatangan Kiri</div><div class="hint">Jabatan / nama ketua pada cetak PDF</div></div><input id="set_bk_sign1" value="${esc(s.cashSign1||'Ketua / Manajemen')}"></div>
+      <div class="setting-row"><div><div class="lbl">Penandatangan Kanan</div><div class="hint">Jabatan / nama bendahara pada cetak PDF</div></div><input id="set_bk_sign2" value="${esc(s.cashSign2||'Bendahara / Admin')}"></div>
+      <div style="margin-top:14px;text-align:right"><button class="btn btn-primary btn-sm" onclick="saveSetBukuKas()">💾 Simpan</button></div>
+    </div></div>`,
     lokasi:()=>`<div class="card"><div class="card-head"><div class="card-title">📍 Daftar Lokasi Latihan</div><button class="btn btn-primary btn-sm" onclick="addLocation()">+ Tambah Lokasi</button></div><div class="card-body">${s.locations.length?s.locations.map((l,i)=>`<div class="setting-row"><div><div class="lbl">${esc(l)}</div>${s.defaultLocation===l?'<div class="hint" style="color:var(--pri)">✓ Default</div>':''}</div><div style="display:flex;gap:5px;justify-content:flex-end">${s.defaultLocation!==l?`<button class="btn btn-outline btn-xs" onclick="setDefaultLocation('${l.replace(/'/g,"\\'")}')">Jadikan Default</button>`:''}${s.locations.length>1?`<button class="btn btn-danger btn-xs" onclick="deleteLocation(${i})">Hapus</button>`:''}</div></div>`).join(''):'<div class="empty">Belum ada lokasi</div>'}</div></div>`,
     kurikulum:()=>`<div class="card"><div class="card-head"><div class="card-title">📚 Kurikulum Futsal Academy</div><button class="btn btn-primary btn-sm" onclick="addCategory()">+ Tambah Kategori</button></div><div class="card-body">
       ${DB.curriculum.map(c=>`
@@ -1416,13 +1753,21 @@ function renderSetting(){
       </div>
     </div>
     <div class="card"><div class="card-head"><div class="card-title">🎓 Akun Atlet</div><button class="btn btn-primary btn-sm" onclick="bulkCreateAccounts()">🔐 Buat Akun Massal</button></div><div class="table-scroll scroll-box"><table><thead><tr><th>Nama (Username)</th><th>KU</th><th>Status</th><th>Approval</th><th class="nosort">Aksi</th></tr></thead><tbody>${DB.athletes.map(a=>`<tr><td><b>${esc(a.name)}</b></td><td>${a.ku}</td><td>${stPill(a.status)}</td><td>${a.approved?'<span class="pill pill-green">✓ Approved</span>':'<span class="pill pill-yellow">Pending</span>'}</td><td><div class="action-cell"><button class="btn btn-outline btn-xs" onclick="resetPassword('${a.authUserId||a.id}')">🔑 Reset PW</button>${a.approved?`<button class="btn btn-danger btn-xs" onclick="toggleAthApp('${a.id}',false)">Nonaktif</button>`:`<button class="btn btn-primary btn-xs" onclick="toggleAthApp('${a.id}',true)">✓ Approve</button>`}</div></td></tr>`).join('')}</tbody></table></div></div>`,
-    log:()=>`<div class="card"><div class="card-head"><div class="card-title">📜 Ringkasan Data</div><button class="btn btn-danger btn-sm" onclick="alert('Reset data demo tidak tersedia pada mode database. Hapus data lewat Supabase bila perlu.')">🔄 Reset Semua Data</button></div><div class="card-body"><div class="log-list">${[['Atlet',`${DB.athletes.length} (${DB.athletes.filter(a=>a.approved).length} approved, ${DB.athletes.filter(a=>!a.approved).length} pending)`],['Pelatih',DB.coaches.length],['Sesi Latihan',DB.schedules.length],['Event',DB.events.length],['Presensi',DB.attendance.length],['Pembayaran Lapangan',DB.fieldPayments.length],['Pembayaran Bulanan',DB.monthlyPayments.length],['Progres',DB.progress.length+' penilaian']].map(([k,v])=>`<div class="log-item"><div class="log-dot"></div><div><b>${k}</b>: ${v}</div></div>`).join('')}</div></div></div>`
+    log:()=>`<div class="card"><div class="card-head"><div class="card-title">📜 Ringkasan Data</div><button class="btn btn-danger btn-sm" onclick="alert('Reset data demo tidak tersedia pada mode database. Hapus data lewat Supabase bila perlu.')">🔄 Reset Semua Data</button></div><div class="card-body"><div class="log-list">${[['Atlet',`${DB.athletes.length} (${DB.athletes.filter(a=>a.approved).length} approved, ${DB.athletes.filter(a=>!a.approved).length} pending)`],['Pelatih',DB.coaches.length],['Sesi Latihan',DB.schedules.length],['Event',DB.events.length],['Presensi',DB.attendance.length],['Pembayaran Lapangan',DB.fieldPayments.length],['Pembayaran Bulanan',DB.monthlyPayments.length],['Buku Kas (Manual)',DB.cashEntries.length],['Progres',DB.progress.length+' penilaian']].map(([k,v])=>`<div class="log-item"><div class="log-dot"></div><div><b>${k}</b>: ${v}</div></div>`).join('')}</div></div></div>`
   };
   $('page-setting').innerHTML=`<div class="tabs no-print">${tabs}</div>`+views[SET_TAB]();
   if(SET_TAB==='user' && REAL_ROLE==='superadmin' && STAFF_LIST===null) loadStaff();
 }
 function saveLoginPage(){ DB.settings.loginHero=$('editorContent').innerHTML; saveDB(); applySettingsToUI(); alert('✅ Tampilan halaman login berhasil disimpan!'); }
 function saveWaTemplate(){ DB.settings.waTemplate=$('set_wa_template').value; saveDB(); alert('✅ Template WhatsApp berhasil disimpan!'); }
+function saveSetBukuKas(){
+  Object.assign(DB.settings,{
+    cashInitialBalance:parseInt($('set_bk_awal').value)||0,
+    cashSign1:$('set_bk_sign1').value.trim()||'Ketua / Manajemen',
+    cashSign2:$('set_bk_sign2').value.trim()||'Bendahara / Admin'
+  });
+  saveDB(); alert('✅ Pengaturan Buku Kas disimpan');
+}
 
 async function saveSetNominal(){ 
   const newField = parseInt($('set_field').value) || 10000;
@@ -1454,7 +1799,6 @@ function saveSetProfil(){ Object.assign(DB.settings,{clubName:$('set_clubname').
 function uploadLogo(inp){ const f=inp.files[0]; if(!f) return; if(f.size>2*1024*1024) return alert('Max 2MB'); const r=new FileReader(); r.onload=e=>{ DB.settings.clubLogo=e.target.result; saveDB(); applySettingsToUI(); renderSetting(); alert('✅ Logo tersimpan'); }; r.readAsDataURL(f); }
 async function toggleAthApp(id,val){ const a=getAthlete(id); if(!a||(!val&&!await askConfirm(`Nonaktifkan akun ${a.name}?`))) return; a.approved=val; saveDB(); renderSetting(); }
 
-// === FUNGSI SIMPAN HAK AKSES ===
 async function saveAllPermissions(){
   const roles = Object.keys(ROLE_LABELS).filter(r => r !== 'superadmin');
   let ok = true;
@@ -1480,7 +1824,7 @@ async function saveAllPermissions(){
   }
 }
 
-// === CRUD KURIKULUM ===
+// CRUD KURIKULUM
 async function addCategory(){
   const name = await askPrompt('Nama Kategori Baru:', 'Kategori Baru');
   if(!name) return;
@@ -1565,8 +1909,7 @@ async function deleteItem(catId, itemId, name){
   finally{ hideLoading(); }
 }
 
-// === GANTI PASSWORD ===
-// forced=true: dialog tidak bisa ditutup, hanya Simpan atau Keluar
+// GANTI PASSWORD
 function passwordDialog(forced){
   return new Promise(resolve=>{
     const bg=document.createElement('div'); bg.className='uidlg-bg';
@@ -1623,7 +1966,6 @@ async function forcePasswordChange(){
   alert('✅ Password baru tersimpan. Terima kasih!');
 }
 
-// === FUNGSI RESET PASSWORD (Memanggil Edge Function) ===
 async function resetPassword(userId){
   const newPass = await askPrompt('Masukkan Password Baru (minimal 6 karakter):');
   if(!newPass) return;
@@ -1632,7 +1974,6 @@ async function resetPassword(userId){
   showLoading('Memperbarui password...', 'Menghubungi server');
   try{
     await callEdge({ action: 'reset_password', user_id: userId, new_password: newPass });
-    
     alert('✅ Password berhasil diperbarui!');
   }catch(e){
     console.error(e);
@@ -1670,8 +2011,6 @@ function handleImport(inp){
   };
   r.readAsArrayBuffer(file);
 }
-// Buat/alihkan akun login ke format ID@futsalclub.local, per 25 atlet.
-// Tanpa akun -> akun baru (password 123456). Sudah punya akun email -> email dialihkan ke ID, password lama tetap.
 async function createAccountsFor(list){
   const r={created:0,migrated:0,already:0,exists:0,fail:[]};
   for(let i=0;i<list.length;i+=25){
@@ -1736,7 +2075,6 @@ async function printPage(){
   const yakin = await askConfirm('Apakah Anda ingin mencetak halaman ini sekarang?');
   if(!yakin) return;
 
-  // 1. Isi kop surat
   const logo = DB.settings.clubLogo, pl = $('printLogo');
   pl.style.display = logo ? 'block' : 'none';
   if(logo) pl.src = logo;
@@ -1747,21 +2085,19 @@ async function printPage(){
   const sub =
     ACTIVE_PAGE==='presensi'   ? ` · Periode: ${monthName(+PRES_MONTH)} ${PRES_YEAR}` :
     ACTIVE_PAGE==='pembayaran' ? ` · Periode: ${monthName(+PAY_MONTH)} 2026` :
+    ACTIVE_PAGE==='bukukas'    ? ` · Periode: ${monthName(+BK_MONTH)} ${BK_YEAR}` :
     ACTIVE_PAGE==='kalender'   ? ` · Periode: ${monthName(+CAL_MONTH)} ${CAL_YEAR}` :
     (ACTIVE_PAGE==='database' && DB_TAB==='jadwal') ? ` · Periode: ${monthName(+JADWAL_MONTH)} ${JADWAL_YEAR}` : '';
   $('printMeta').textContent = 'Dicetak: ' + new Date().toLocaleString('id-ID') + sub;
 
-  // 2. Ukuran kertas: landscape untuk tabel lebar
   const wide = (ACTIVE_PAGE==='presensi' && PRES_TAB==='rekap')
             || (ACTIVE_PAGE==='database' && DB_TAB==='atlet')
             || (ACTIVE_PAGE==='pembayaran' && PAY_TAB==='rekap');
   const pageCss = `@page{size:A4 ${wide?'landscape':'portrait'};margin:12mm 10mm 14mm 10mm}`;
 
-  // 3. Buka jendela baru
   const w = window.open('', '_blank');
   if(!w){ alert('Jendela cetak diblokir browser. Izinkan pop-up untuk situs ini, lalu klik Print lagi.'); return; }
 
-  // 4. Salin halaman aktif
   const pageEl = document.querySelector('.page.active');
   if(!pageEl){ w.close(); alert('Tidak ada halaman yang bisa dicetak.'); return; }
   const clone = pageEl.cloneNode(true);
@@ -1794,17 +2130,16 @@ async function printPage(){
   const html = `<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
     <title>${esc(title)}</title>${fonts}${styles}<style>${pageCss}${screenCss}</style></head><body>
     ${$('printHeader').outerHTML}
-    <div class="app active"><div class="main"><main class="content"><div class="page active">${clone.innerHTML}</div></main></div></div>
+    <div class="app active"><div class="main"><main class="content"><div class="page active" id="${esc(pageEl.id)}">${clone.innerHTML}</div></main></div></div>
     ${document.querySelector('.print-footer').outerHTML}
     </body></html>`;
   w.document.open(); w.document.write(html); w.document.close();
 
-  // 5. Tunggu CSS/font termuat, lalu cetak
   let done=false; const go=()=>{ if(done) return; done=true; try{ w.focus(); w.print(); }catch(e){} };
   const sheets=[...w.document.querySelectorAll('link[rel="stylesheet"]')]; let pending=sheets.length;
   if(!pending) setTimeout(go,300);
   sheets.forEach(l=>{ const fin=()=>{ if(--pending<=0) setTimeout(go,300); }; l.addEventListener('load',fin); l.addEventListener('error',fin); });
-  setTimeout(go,3000);   // cadangan
+  setTimeout(go,3000);
 }
 
 // INIT
