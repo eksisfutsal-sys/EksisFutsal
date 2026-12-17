@@ -398,18 +398,15 @@ const PAGE_LABELS={dashboard:'Dashboard',kalender:'Kalender Program',database:'D
 const PAGE_ICONS={dashboard:'🏠',kalender:'📅',database:'👥',presensi:'✅',progres:'📈',pembayaran:'💰',bukukas:'📒',akunsiswa:'🎓',setting:'⚙️'};
 const EMAIL_DOMAIN='@futsalclub.local';
 
-// === HELPER LOADING ===
 function showLoading(txt='Memuat data...',sub='Mohon tunggu sebentar'){
   $('loadingText').textContent=txt; $('loadingSub').textContent=sub;
   $('loadingOverlay').classList.add('active');
 }
 function hideLoading(){ $('loadingOverlay').classList.remove('active'); }
 
-// === TAMBAHAN RESPONSIF: kontrol sidebar mobile ===
 function toggleSidebar(){ $('sidebar').classList.toggle('open'); $('sidebarOverlay').classList.toggle('active'); }
 function closeSidebar(){ $('sidebar').classList.remove('open'); $('sidebarOverlay').classList.remove('active'); }
 
-// Dialog dalam halaman (aman di iframe Google Sites)
 (()=>{
   let q=[],busy=0;
   const next=()=>{
@@ -433,7 +430,6 @@ function closeSidebar(){ $('sidebar').classList.remove('open'); $('sidebarOverla
   window.alert=m=>dlg('alert',m); window.askConfirm=m=>dlg('confirm',m); window.askPrompt=(m,d)=>dlg('prompt',m,d);
 })();
 
-// Supabase & DB
 const SUPABASE_URL='https://thegfekkuatqvapdngtt.supabase.co', SUPABASE_ANON_KEY='sb_publishable_ndkiv8b_M6W-SvEqtHqgOg_WvSc888q';
 let sb=null, REAL_ROLE=null, SNAP={}, ITEM_BY_NAME={}, ITEM_BY_ID={};
 try{ sb=supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY); }catch(e){ console.error('Supabase init',e); }
@@ -495,7 +491,6 @@ function takeSnapshot(){
   SNAP.settings=JSON.stringify(settingsRow()); SNAP.loc=JSON.stringify({n:DB.settings.locations,d:DB.settings.defaultLocation}); SNAP.locNames=[...DB.settings.locations];
 }
 
-// === LOAD ALL — PARALEL ===
 async function loadAll(){
   try{
     const tasks=[
@@ -534,7 +529,6 @@ async function loadAll(){
   }catch(e){ console.error('loadAll',e); alert('❌ Gagal memuat data dari database:\n'+e.message); return false; }
 }
 
-// === LOAD & SAVE HAK AKSES ===
 async function loadPermissions(){
   if(!sb) return;
   try{
@@ -585,7 +579,6 @@ function saveDB(){
     .catch(e=>{ console.error('saveDB',e); alert('⚠️ Gagal menyimpan ke database:\n'+e.message); }).finally(()=>_syncing=false);
 }
 
-// State & Helpers
 let CURRENT_USER=null, CURRENT_ROLE='superadmin', ACTIVE_PAGE='dashboard', FILTER_STATE={}, SORT_STATE={};
 let DB_TAB='atlet', JADWAL_MONTH='12', JADWAL_YEAR='2026', PRES_TAB='isi', PRES_MONTH='12', PRES_YEAR='2026', PRES_PERTEMUAN='', PRES_SESSION_ID='', PRES_ATHLETE_ID='';
 let PRES_FILTER={name:'',ku:'',status:''}, PRES_SORT={key:'name',dir:'asc'}, REKAP_FILTER={name:'',ku:''}, REKAP_SORT={key:'name',dir:'asc'};
@@ -607,7 +600,6 @@ const kuOpts=sel=>['U-10','U-12','U-14','U-16'].map(k=>`<option${sel===k?' selec
 const stPill=st=>`<span class="pill ${st==='Aktif'?'pill-green':'pill-red'}">${st}</span>`;
 const showScreen=id=>{ document.querySelectorAll('.auth').forEach(a=>a.style.display='none'); $(id).style.display='grid'; };
 
-// Auth & Navigation
 async function bootAfterAuth(user){
   showLoading('Memuat data...','Mengambil data dari database');
   const fail=msg=>{ hideLoading(); alert(msg); try{sb.auth.signOut();}catch(e){} CURRENT_USER=REAL_ROLE=null; $('app').classList.remove('active'); showScreen('loginScreen'); return false; };
@@ -713,7 +705,6 @@ function showPage(name){
 const renderers={dashboard:renderDashboard,kalender:renderKalender,database:renderDatabase,presensi:renderPresensi,progres:renderProgres,pembayaran:renderPembayaran,bukukas:renderBukuKas,akunsiswa:renderAkunSiswa,setting:renderSetting};
 function renderPage(n){ try{ renderers[n]?.(); }catch(e){ console.error('[renderPage]',n,e); } }
 
-// Modals, Sort & Filter
 const openModal=id=>$(id).classList.add('active'), closeModal=id=>$(id).classList.remove('active');
 document.querySelectorAll('.modal-bg').forEach(m=>m.addEventListener('click',e=>{ if(e.target===m) m.classList.remove('active'); }));
 function showFormModal(t,b,f,lg){ $('modalFormTitle').textContent=t; $('modalFormBody').innerHTML=b; $('modalFormFoot').innerHTML=f; $('modalFormBox').className=lg?'modal modal-lg':'modal'; openModal('modal-form'); }
@@ -1824,7 +1815,6 @@ async function saveAllPermissions(){
   }
 }
 
-// CRUD KURIKULUM
 async function addCategory(){
   const name = await askPrompt('Nama Kategori Baru:', 'Kategori Baru');
   if(!name) return;
@@ -1909,7 +1899,6 @@ async function deleteItem(catId, itemId, name){
   finally{ hideLoading(); }
 }
 
-// GANTI PASSWORD
 function passwordDialog(forced){
   return new Promise(resolve=>{
     const bg=document.createElement('div'); bg.className='uidlg-bg';
@@ -2070,7 +2059,6 @@ function downloadTemplate(){
   ws['!cols']=Array(7).fill({wch:20}); XLSX.utils.book_append_sheet(wb,ws,'Template_Atlet'); XLSX.writeFile(wb,'Template_Import_Atlet.xlsx');
 }
 
-// === FUNGSI PRINT (Buka Jendela Baru) ===
 async function printPage(){
   const yakin = await askConfirm('Apakah Anda ingin mencetak halaman ini sekarang?');
   if(!yakin) return;
@@ -2142,7 +2130,6 @@ async function printPage(){
   setTimeout(go,3000);
 }
 
-// INIT
 document.addEventListener('DOMContentLoaded',async()=>{
   if(!sb||SUPABASE_URL.includes('ISI-')) alert('⚠️ Isi SUPABASE_URL dan SUPABASE_ANON_KEY di bagian atas blok script pada file ini.');
   showLoading('Memuat aplikasi...','Menyiapkan data pengaturan');
