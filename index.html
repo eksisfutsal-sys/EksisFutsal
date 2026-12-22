@@ -375,9 +375,9 @@ td{padding:9px 11px;border-bottom:1px solid #F1F5F9;vertical-align:middle}tr:las
 <div class="modal-bg" id="modal-import"><div class="modal">
   <div class="modal-head"><h3>📥 Import Excel</h3><button class="modal-close" onclick="closeModal('modal-import')">✕</button></div>
   <div class="modal-body">
-    <div class="notice" style="margin-bottom:12px">⚠️ Sesuai template (format tanggal Indonesia seperti "19 Februari 2016" juga didukung). <a style="color:#92400E;font-weight:700;cursor:pointer;text-decoration:underline" onclick="downloadTemplate()">Download template</a></div>
-    <div class="import-drop" onclick="$('fileExcel').click()"><div class="em">📄</div><div class="title">Klik untuk pilih file Excel</div><div class="sub">.xlsx / .xls / .csv (max 5MB)</div></div>
-    <input type="file" id="fileExcel" accept=".xlsx,.xls,.csv" style="display:none" onchange="handleImport(this)">
+    <div class="notice" style="margin-bottom:12px">⚠️ Sesuai template. <a style="color:#92400E;font-weight:700;cursor:pointer;text-decoration:underline" onclick="downloadTemplate()">Download template</a></div>
+    <div class="import-drop" onclick="$('fileExcel').click()"><div class="em">📄</div><div class="title">Klik untuk pilih file Excel</div><div class="sub">.xlsx / .xls (max 5MB)</div></div>
+    <input type="file" id="fileExcel" accept=".xlsx,.xls" style="display:none" onchange="handleImport(this)">
     <div id="importPreview" style="margin-top:12px;display:none"><div style="font-weight:700;font-size:11.5px;margin-bottom:5px">Preview:</div><div class="table-scroll" style="max-height:180px;border:1px solid var(--bdr);border-radius:7px"><table id="previewTable" style="font-size:11px"></table></div></div>
     <label style="display:flex;gap:8px;align-items:flex-start;margin-top:12px;font-size:12.5px;cursor:pointer"><input type="checkbox" id="importMakeAccount" checked style="margin-top:3px"><span><b>Buat akun login otomatis</b><br>Username: ID Atlet · Password awal: 123456 (wajib diganti saat login pertama)</span></label>
   </div>
@@ -448,8 +448,8 @@ const t5=v=>v?String(v).slice(0,5):'';
 
 const SYNC=[
   {t:'athletes',key:'athletes',roles:['superadmin'],conflict:'id',ord:['created_at','id'],
-   row:a=>({id:a.id,name:a.name,gender:a.gender||null,birth_place:a.birthPlace||null,birth_date:parseExcelDate(a.birthDate)||null,school:a.school||null,parent_phone:a.parentPhone||null,address:a.address||null,status:a.status||'Aktif',approved:!!a.approved,join_date:a.joinDate||new Date().toISOString().slice(0,10),auth_user_id:a.authUserId||a.auth_user_id||null}),
-   from:r=>({id:r.id,name:r.name,gender:r.gender||'L',birthPlace:r.birth_place||'',birthDate:r.birth_date||'',ku:r.ku,status:r.status,school:r.school||'',parentPhone:r.parent_phone||'',address:r.address||'',approved:r.approved,joinDate:r.join_date,createdAt:r.created_at,authUserId:r.auth_user_id||null,auth_user_id:r.auth_user_id||null})},
+   row:a=>({id:a.id,name:a.name,gender:a.gender||null,birth_place:a.birthPlace||null,birth_date:a.birthDate||null,school:a.school||null,parent_phone:a.parentPhone||null,address:a.address||null,status:a.status||'Aktif',approved:!!a.approved,join_date:a.joinDate||new Date().toISOString().slice(0,10),auth_user_id:a.authUserId||null}),
+   from:r=>({id:r.id,name:r.name,gender:r.gender||'L',birthPlace:r.birth_place||'',birthDate:r.birth_date||'',ku:r.ku,status:r.status,school:r.school||'',parentPhone:r.parent_phone||'',address:r.address||'',approved:r.approved,joinDate:r.join_date,createdAt:r.created_at,authUserId:r.auth_user_id||null})},
   {t:'coaches',key:'coaches',roles:['superadmin'],conflict:'id',ord:['created_at','id'],
    row:c=>({id:c.id,name:c.name,phone:c.phone||null,specialization:c.specialization||null,status:c.status||'Aktif',...(c.authUserId?{auth_user_id:c.authUserId}:{})}),
    from:r=>({id:r.id,name:r.name,phone:r.phone||'',specialization:r.specialization||'',status:r.status,authUserId:r.auth_user_id||null})},
@@ -475,28 +475,6 @@ const SYNC=[
    row:p=>{ const iid=ITEM_BY_NAME[p.item]; return iid?{id:p.id,athlete_id:p.athleteId,item_id:iid,month:parseInt(p.month),year:parseInt(p.year)||2026,score:p.score||'Belum Dinilai',note:p.note||''}:null; },
    from:r=>({id:r.id,athleteId:r.athlete_id,item:ITEM_BY_ID[r.item_id]||'',month:r.month,year:r.year,score:r.score,note:r.note||'',updatedAt:r.updated_at})}
 ];
-
-function parseExcelDate(bd){
-  if(bd===null||bd===undefined||bd==='') return '';
-  if(typeof bd==='number'){
-    const d=new Date((bd-25569)*864e5);
-    return isNaN(d)?'':d.toISOString().slice(0,10);
-  }
-  const s=String(bd).trim();
-  if(/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
-  let m=s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
-  if(m) return `${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`;
-  const map={
-    januari:1,jan:1,februari:2,feb:2,pebruari:2,peb:2,maret:3,mar:3,
-    april:4,apr:4,mei:5,juni:6,jun:6,juli:7,jul:7,agustus:8,agu:8,agt:8,agus:8,
-    september:9,sep:9,sept:9,oktober:10,okt:10,november:11,nov:11,nop:11,
-    desember:12,des:12
-  };
-  m=s.toLowerCase().match(/^(\d{1,2})\s+([a-z]+)\s+(\d{4})$/);
-  if(m&&map[m[2]]) return `${m[3]}-${String(map[m[2]]).padStart(2,'0')}-${m[1].padStart(2,'0')}`;
-  const dt=new Date(s);
-  return isNaN(dt)?'':dt.toISOString().slice(0,10);
-}
 
 async function fetchAll(t,orders=[]){
   let out=[],from=0,step=1000;
@@ -594,18 +572,11 @@ async function syncSettings(){
     SNAP.loc=lj; SNAP.locNames=names;
   }
 }
-let _syncPromise=Promise.resolve();
+let _syncing=false,_syncAgain=false;
 function saveDB(){
-  if(!sb||!REAL_ROLE) return Promise.resolve();
-  _syncPromise=_syncPromise.then(async()=>{
-    for(const s of SYNC) if(s.roles.includes(REAL_ROLE)) await syncTable(s);
-    if(REAL_ROLE==='superadmin') await syncSettings();
-  }).catch(e=>{
-    console.error('saveDB',e);
-    alert('⚠️ Gagal menyimpan ke database:\n'+e.message);
-    throw e;
-  });
-  return _syncPromise;
+  if(!sb||!REAL_ROLE) return; if(_syncing){ _syncAgain=true; return; } _syncing=true;
+  (async()=>{ do{ _syncAgain=false; for(const s of SYNC) if(s.roles.includes(REAL_ROLE)) await syncTable(s); if(REAL_ROLE==='superadmin') await syncSettings(); }while(_syncAgain); })()
+    .catch(e=>{ console.error('saveDB',e); alert('⚠️ Gagal menyimpan ke database:\n'+e.message); }).finally(()=>_syncing=false);
 }
 
 let CURRENT_USER=null, CURRENT_ROLE='superadmin', ACTIVE_PAGE='dashboard', FILTER_STATE={}, SORT_STATE={};
@@ -686,6 +657,7 @@ function saveNav(){
   try{ sessionStorage.setItem(k,JSON.stringify(navSnapshot())); }catch(e){}
 }
 function clearNav(){ const k=navKey(); if(!k) return; try{ sessionStorage.removeItem(k); }catch(e){} }
+// Mengembalikan nama halaman yang boleh dibuka, atau null bila tidak ada posisi tersimpan / tidak valid
 function restoreNav(){
   const k=navKey(); if(!k) return null;
   let o=null; try{ o=JSON.parse(sessionStorage.getItem(k)||'null'); }catch(e){ return null; }
@@ -720,10 +692,7 @@ function applySettingsToUI(){
   if($('loginHeroContainer')) $('loginHeroContainer').innerHTML=DB.settings.loginHero||'';
 }
 async function callEdge(body){
-  const { data: { session } } = await sb.auth.getSession();
-  const headers = {};
-  if(session?.access_token) headers.Authorization = 'Bearer ' + session.access_token;
-  const { data, error } = await sb.functions.invoke('reset-password', { body, headers });
+  const { data, error } = await sb.functions.invoke('reset-password', { body });
   if(error){
     let msg=error.message;
     try{ const j=await error.context?.json?.(); if(j?.error) msg=j.error; }catch(e){}
@@ -803,8 +772,8 @@ function renderDashboard(){
   const rec=DB.attendance.slice(-5).reverse().map(a=>{ const ath=getAthlete(a.athleteId), ses=getSchedule(a.scheduleId); return ath&&ses?`<div class="log-item"><div class="log-dot"></div><div><div><b>${esc(ath.name)}</b> ${a.status} di P${ses.pertemuan} S${ses.sessionNo}</div><div class="log-time">${fmtDateShort(ses.date)}</div></div></div>`:''; }).join('');
   $('page-dashboard').innerHTML=h+`<div class="two-col"><div class="card"><div class="card-head"><div class="card-title">📊 Presensi per Sesi</div></div><div class="card-body">${sesHtml}</div></div><div class="card"><div class="card-head"><div class="card-title">📌 Aktivitas Terbaru</div></div><div class="card-body"><div class="log-list">${rec||'<div class="empty">Belum ada aktivitas</div>'}</div></div></div></div>`;
 }
-async function approveAthlete(id){ const a=getAthlete(id); if(a&&await askConfirm(`Setujui ${a.name}?`)){ a.approved=true; await saveDB(); renderPage('dashboard'); } }
-async function rejectAthlete(id){ const a=getAthlete(id); if(a&&await askConfirm(`Tolak & hapus ${a.name}?`)){ DB.athletes=DB.athletes.filter(x=>x.id!==id); await saveDB(); renderPage('dashboard'); } }
+async function approveAthlete(id){ const a=getAthlete(id); if(a&&await askConfirm(`Setujui ${a.name}?`)){ a.approved=true; saveDB(); renderPage('dashboard'); } }
+async function rejectAthlete(id){ const a=getAthlete(id); if(a&&await askConfirm(`Tolak & hapus ${a.name}?`)){ DB.athletes=DB.athletes.filter(x=>x.id!==id); saveDB(); renderPage('dashboard'); } }
 
 // KALENDER PROGRAM
 const setCalMonth=m=>{ CAL_MONTH=m; renderKalender(); };
@@ -820,6 +789,7 @@ function renderKalender(){
     ...events.map(e => ({...e, isEvent:true, type:'Event'})),
     ...schedules.map(s => ({...s, isEvent:false, type:'Latihan', title:`Latihan P${s.pertemuan} S${s.sessionNo}`, date:s.date, location:s.location}))
   ].sort((a,b) => new Date(a.date) - new Date(b.date));
+  // Semua agenda dari seluruh bulan (untuk daftar "Akan Datang" dan pilihan bulan)
   const everyItem = [
     ...DB.events.filter(e=>e.date).map(e => ({...e, isEvent:true, type:'Event'})),
     ...DB.schedules.filter(s=>s.date).map(s => ({...s, isEvent:false, type:'Latihan', title:`Latihan P${s.pertemuan} S${s.sessionNo}`, date:s.date, location:s.location}))
@@ -921,7 +891,7 @@ function openEventForm(id){
   `);
 }
 
-async function saveEventForm(id){
+function saveEventForm(id){
   const title = $('f_ev_title').value.trim();
   const date = $('f_ev_date').value;
   if(!title || !date) return alert('Nama dan Tanggal wajib diisi');
@@ -934,13 +904,13 @@ async function saveEventForm(id){
   };
   if(id) Object.assign(DB.events.find(x=>x.id===id), data);
   else DB.events.push({...data, id: uid()});
-  await saveDB(); closeModal('modal-form'); renderKalender();
+  saveDB(); closeModal('modal-form'); renderKalender();
 }
 
 async function deleteEvent(id){
   if(await askConfirm('Hapus event ini?')){
     DB.events = DB.events.filter(x => x.id !== id);
-    await saveDB(); renderKalender();
+    saveDB(); renderKalender();
   }
 }
 
@@ -1000,13 +970,12 @@ async function saveAtletForm(id){
         const pass = '123456';
         const authData = await callEdge({ action: 'create_user', email: email, password: pass, role: 'athlete', name: name });
         data.authUserId = authData.user_id;
-        data.auth_user_id = authData.user_id;
       }
       DB.athletes.push(data);
     } else {
       Object.assign(getAthlete(id),data);
     }
-    await saveDB(); closeModal('modal-form'); renderDatabase();
+    saveDB(); closeModal('modal-form'); renderDatabase();
     alert('✅ Atlet berhasil disimpan' + (!id ? '.\n' + (data.authUserId ? 'Akun login dibuat dengan ID '+data.id+' & password 123456.' : 'Atlet tidak memiliki akun login.') : ''));
   } catch(e) {
     alert('❌ Gagal menyimpan atlet:\n' + e.message);
@@ -1032,7 +1001,7 @@ async function deleteAtlet(id){
     }
     DB.athletes = DB.athletes.filter(x=>x.id!==id); 
     ['attendance','fieldPayments','monthlyPayments','progress'].forEach(k=>DB[k]=DB[k].filter(x=>x.athleteId!==id)); 
-    await saveDB(); 
+    saveDB(); 
     renderDatabase();
   } catch (e) {
     alert('Terjadi kesalahan saat menghapus: ' + e.message);
@@ -1083,7 +1052,7 @@ async function savePelatihForm(id){
     if(id) Object.assign(getCoach(id),d); 
     else DB.coaches.push({...d,id:uid()});
     
-    await saveDB(); 
+    saveDB(); 
     closeModal('modal-form'); 
     renderDatabase();
     alert(akunBaru?`✅ Pelatih tersimpan dan akun login dibuat.\n\nLogin dengan email: ${email}\nPassword: sesuai yang Anda isi.`:'✅ Pelatih berhasil disimpan');
@@ -1119,7 +1088,7 @@ async function deletePelatih(id){
     hideLoading();
     STAFF_LIST=null;
   }
-  DB.coaches=DB.coaches.filter(x=>x.id!==id); await saveDB(); renderDatabase();
+  DB.coaches=DB.coaches.filter(x=>x.id!==id); saveDB(); renderDatabase();
 }
 
 const setJadwalFilter=(f,v)=>{ if(f==='month') JADWAL_MONTH=v; else JADWAL_YEAR=v; renderDatabase(); };
@@ -1150,14 +1119,14 @@ function openJadwalForm(id){
     <div class="field"><label>Jam Selesai</label><input type="time" id="f_jdw_et" value="${s.endTime||'17:30'}"></div></div>`,
     `<button class="btn btn-outline btn-sm" onclick="closeModal('modal-form')">Batal</button><button class="btn btn-primary btn-sm" onclick="saveJadwalForm(${id?`'${id}'`:'null'})">💾 Simpan</button>`);
 }
-async function saveJadwalForm(id){
+function saveJadwalForm(id){
   const pertemuan=+$('f_jdw_pertemuan').value, sessionNo=+$('f_jdw_no').value, date=$('f_jdw_date').value, location=$('f_jdw_loc').value;
   if(!pertemuan||!sessionNo||!date||!location) return alert('Isi pertemuan, sesi, tanggal, lokasi');
   const dt=new Date(date), d={pertemuan,sessionNo,date,startTime:$('f_jdw_st').value,endTime:$('f_jdw_et').value,location,month:dt.getMonth()+1,year:dt.getFullYear(),status:'empty'};
   if(id) Object.assign(getSchedule(id),d); else DB.schedules.push({...d,id:uid()});
-  await saveDB(); closeModal('modal-form'); renderDatabase();
+  saveDB(); closeModal('modal-form'); renderDatabase();
 }
-async function deleteJadwal(id){ const s=getSchedule(id); if(!s||!await askConfirm(`Hapus Pertemuan ${s.pertemuan} Sesi ${s.sessionNo} (${fmtDate(s.date)})?`)) return; DB.schedules=DB.schedules.filter(x=>x.id!==id); DB.attendance=DB.attendance.filter(x=>x.scheduleId!==id); DB.fieldPayments=DB.fieldPayments.filter(x=>x.scheduleId!==id); await saveDB(); renderDatabase(); }
+async function deleteJadwal(id){ const s=getSchedule(id); if(!s||!await askConfirm(`Hapus Pertemuan ${s.pertemuan} Sesi ${s.sessionNo} (${fmtDate(s.date)})?`)) return; DB.schedules=DB.schedules.filter(x=>x.id!==id); DB.attendance=DB.attendance.filter(x=>x.scheduleId!==id); DB.fieldPayments=DB.fieldPayments.filter(x=>x.scheduleId!==id); saveDB(); renderDatabase(); }
 
 // PRESENSI
 const setPresTab=t=>{ PRES_TAB=t; renderPresensi(); }, setPresMonth=m=>{ PRES_MONTH=m; PRES_PERTEMUAN=PRES_SESSION_ID=''; renderPresensi(); };
@@ -1171,6 +1140,7 @@ function renderPresensi(){
   $('page-presensi').innerHTML=`<div class="tabs no-print">${tabs}</div>`+(PRES_TAB==='isi'?renderPresensiIsi():PRES_TAB==='rekap'?renderPresensiRekap():renderPresensiPerAtlet());
 }
 function renderPresensiIsi(){
+  // Hanya bulan yang sudah dijadwalkan di Database > Jadwal
   const periods=periodsFromSchedules();
   if(!periods.length) return `<div class="card"><div class="card-body"><div class="empty"><div class="em">📅</div><div>Belum ada jadwal latihan.</div><div style="font-size:12px;color:var(--mut);margin-top:6px">Input sesi dulu di Database &gt; Jadwal, lalu kembali ke sini.</div></div></div></div>`;
   if(!periods.includes(periodKey(PRES_YEAR,PRES_MONTH))){
@@ -1204,14 +1174,14 @@ function renderPresensiIsi(){
     <th class="nosort no-print">Hadir</th><th class="nosort no-print">Izin</th><th class="nosort no-print">Alpa</th><th class="nosort print-only">Status</th><th class="nosort">Konfirmasi</th><th class="nosort">Catatan</th></tr></thead><tbody>
     ${ath.length?ath.map(a=>{ const r=DB.attendance.find(x=>x.scheduleId===PRES_SESSION_ID&&x.athleteId===a.id), st=r?.status||'', nt=r?.note||'', cf=r?.athleteConfirmed||''; return `<tr><td><b>${esc(a.name)}</b></td><td>${a.ku}</td>${['hadir','izin','alpa'].map(k=>`<td class="no-print"><input type="radio" name="att_${a.id}" ${st===k?'checked':''} onchange="setAttendance('${a.id}','${k}')"></td>`).join('')}<td class="print-only">${{hadir:'Hadir',izin:'Izin',alpa:'Alpa'}[st]||'-'}</td><td>${cf?`<span class="pill pill-blue">✓ ${cf}</span>`:'<span class="pill pill-gray">-</span>'}</td><td><input class="no-print" style="padding:4px 7px;border:1px solid var(--bdr);border-radius:5px;width:130px;font-size:11px" placeholder="—" value="${esc(nt)}" onchange="setAttendanceNote('${a.id}',this.value)"><span class="print-only">${esc(nt)}</span></td></tr>`; }).join(''):'<tr><td colspan="7"><div class="empty">Tidak ada atlet sesuai filter</div></td></tr>'}</tbody></table></div></div>`;
 }
-async function setAttendance(athId,status){
+function setAttendance(athId,status){
   let r=DB.attendance.find(x=>x.scheduleId===PRES_SESSION_ID&&x.athleteId===athId);
   if(r) r.status=status; else DB.attendance.push({id:uid(),scheduleId:PRES_SESSION_ID,athleteId:athId,status,note:''});
   if(status==='hadir'){ if(!DB.fieldPayments.find(p=>p.athleteId===athId&&p.scheduleId===PRES_SESSION_ID)) DB.fieldPayments.push({id:uid(),athleteId:athId,scheduleId:PRES_SESSION_ID,amount:DB.settings.fieldPayment,status:'belum',paidAt:null}); }
   else DB.fieldPayments=DB.fieldPayments.filter(p=>!(p.athleteId===athId&&p.scheduleId===PRES_SESSION_ID));
-  await saveDB(); renderPresensi();
+  saveDB(); renderPresensi();
 }
-async function setAttendanceNote(athId,note){ const r=DB.attendance.find(x=>x.scheduleId===PRES_SESSION_ID&&x.athleteId===athId); if(r){ r.note=note; await saveDB(); } }
+function setAttendanceNote(athId,note){ const r=DB.attendance.find(x=>x.scheduleId===PRES_SESSION_ID&&x.athleteId===athId); if(r){ r.note=note; saveDB(); } }
 async function markAllHadir(){
   if(!await askConfirm('Tandai semua atlet HADIR?')) return;
   DB.athletes.filter(a=>a.approved&&a.status==='Aktif').forEach(a=>{
@@ -1219,9 +1189,9 @@ async function markAllHadir(){
     if(r) r.status='hadir'; else DB.attendance.push({id:uid(),scheduleId:PRES_SESSION_ID,athleteId:a.id,status:'hadir',note:''});
     if(!DB.fieldPayments.find(p=>p.athleteId===a.id&&p.scheduleId===PRES_SESSION_ID)) DB.fieldPayments.push({id:uid(),athleteId:a.id,scheduleId:PRES_SESSION_ID,amount:DB.settings.fieldPayment,status:'belum',paidAt:null});
   });
-  await saveDB(); renderPresensi();
+  saveDB(); renderPresensi();
 }
-async function resetPilihanPresensi(){ if(!await askConfirm('Reset semua pilihan kehadiran untuk sesi ini?\n(Presensi & Tagihan yang sudah ada akan dihapus)')) return; DB.attendance=DB.attendance.filter(a=>a.scheduleId!==PRES_SESSION_ID); DB.fieldPayments=DB.fieldPayments.filter(p=>p.scheduleId!==PRES_SESSION_ID); await saveDB(); renderPresensi(); }
+async function resetPilihanPresensi(){ if(!await askConfirm('Reset semua pilihan kehadiran untuk sesi ini?\n(Presensi & Tagihan yang sudah ada akan dihapus)')) return; DB.attendance=DB.attendance.filter(a=>a.scheduleId!==PRES_SESSION_ID); DB.fieldPayments=DB.fieldPayments.filter(p=>p.scheduleId!==PRES_SESSION_ID); saveDB(); renderPresensi(); }
 function renderPresensiRekap(){
   const sessions=DB.schedules.filter(s=>String(s.month)===String(PRES_MONTH)&&String(s.year)===String(PRES_YEAR)).sort((a,b)=>a.pertemuan-b.pertemuan||a.sessionNo-b.sessionNo);
   let ath=DB.athletes.filter(a=>a.approved&&(!REKAP_FILTER.name||a.name.toLowerCase().includes(REKAP_FILTER.name.toLowerCase()))&&(!REKAP_FILTER.ku||a.ku===REKAP_FILTER.ku));
@@ -1262,27 +1232,21 @@ function renderProgres(){
   }).join('')).join('');
   $('page-progres').innerHTML=tb+`<div class="card"><div class="card-head"><div class="card-title">📈 Progres — ${esc(ath.name)}</div><span class="badge badge-green">${DB.curriculum.reduce((s,c)=>s+c.items.length,0)} item</span></div><div class="card-body">${body}</div></div>`;
 }
-async function updateProg(item,field,val){
+function updateProg(item,field,val){
   let rec=DB.progress.find(p=>p.athleteId===PROG_ATHLETE_ID&&p.item===item&&String(p.month)===String(PROG_MONTH));
   if(!rec){ rec={id:uid(),athleteId:PROG_ATHLETE_ID,item,month:PROG_MONTH,year:2026,score:'Belum Dinilai',note:'',coachId:CURRENT_USER?.id||'c1'}; DB.progress.push(rec); }
-  rec[field]=val; rec.updatedAt=new Date().toISOString(); await saveDB();
+  rec[field]=val; rec.updatedAt=new Date().toISOString(); saveDB();
 }
 
 // PEMBAYARAN
 const setPayTab=t=>{ PAY_TAB=t; PAY_EDIT_MODE=false; renderPembayaran(); }, setPayMonth=m=>{ PAY_MONTH=m; renderPembayaran(); }, setEditMode=v=>{ PAY_EDIT_MODE=v; renderPembayaran(); };
 const setPayFilter=(f,v)=>{ PAY_FILTER[f]=v; renderPembayaran(); }, setPaySort=f=>{ PAY_SORT={key:f,dir:PAY_SORT.key===f&&PAY_SORT.dir==='asc'?'desc':'asc'}; renderPembayaran(); };
-async function ensureMonthlyPayments(){
-  let changed=false;
-  DB.athletes.filter(a=>a.approved&&a.status==='Aktif').forEach(a=>{
-    if(!DB.monthlyPayments.find(p=>p.athleteId===a.id&&String(p.month)===String(PAY_MONTH)&&p.year==2026)){
-      DB.monthlyPayments.push({id:uid(),athleteId:a.id,month:+PAY_MONTH,year:2026,amount:DB.settings.monthlyPayment,status:'belum',paidAt:null});
-      changed=true;
-    }
-  });
-  if(changed) await saveDB();
+function ensureMonthlyPayments(){
+  DB.athletes.filter(a=>a.approved&&a.status==='Aktif').forEach(a=>{ if(!DB.monthlyPayments.find(p=>p.athleteId===a.id&&String(p.month)===String(PAY_MONTH)&&p.year==2026)) DB.monthlyPayments.push({id:uid(),athleteId:a.id,month:+PAY_MONTH,year:2026,amount:DB.settings.monthlyPayment,status:'belum',paidAt:null}); });
+  saveDB();
 }
-async function renderPembayaran(){
-  await ensureMonthlyPayments();
+function renderPembayaran(){
+  ensureMonthlyPayments();
   const tabs=[['lapangan','💰 Lapangan'],['bulanan','📅 Bulanan'],['rekap','📊 Rekap']].map(([k,l])=>`<div class="tab ${PAY_TAB===k?'active':''}" onclick="setPayTab('${k}')">${l}</div>`).join('');
   $('page-pembayaran').innerHTML=`<div class="tabs no-print">${tabs}</div>`+(PAY_TAB==='lapangan'?renderPayLapangan():PAY_TAB==='bulanan'?renderPayBulanan():renderPayRekap());
 }
@@ -1305,7 +1269,7 @@ function renderPayBulanan(){
     <div class="card"><div class="card-head"><div class="card-title">📅 Pembayaran Bulanan</div><span class="badge badge-green">${fmtMoney(DB.settings.monthlyPayment)}/bulan</span></div><div class="table-scroll"><table><thead><tr><th>Nama</th><th>KU</th><th>Status Atlet</th><th>Nominal</th><th>Status Bayar</th><th>Tgl Bayar</th><th class="nosort no-print">Aksi</th></tr></thead><tbody>
     ${flt.length?flt.map(p=>{ const a=getAthlete(p.athleteId); return a?`<tr><td><b>${esc(a.name)}</b></td><td>${a.ku}</td><td>${stPill(a.status)}</td><td>${fmtMoney(p.amount)}</td><td><span class="pill ${p.status==='lunas'?'pill-green':'pill-yellow'}">${p.status==='lunas'?'Lunas':'Belum'}</span></td><td>${p.paidAt?fmtDate(p.paidAt):'—'}</td><td class="no-print">${p.status==='belum'?`<button class="btn btn-primary btn-xs" onclick="togglePay('monthlyPayments','${p.id}','lunas')">✓ Lunas</button>`:`<button class="btn btn-outline btn-xs" onclick="togglePay('monthlyPayments','${p.id}','belum')">↺ Batal</button>`}</td></tr>`:''; }).join(''):'<tr><td colspan="7"><div class="empty">Tidak ada data</div></td></tr>'}</tbody></table></div></div>`;
 }
-async function togglePay(key,id,st){ const p=DB[key].find(x=>x.id===id); if(p){ p.status=st; p.paidAt=st==='lunas'?new Date().toISOString():null; await saveDB(); renderPembayaran(); } }
+function togglePay(key,id,st){ const p=DB[key].find(x=>x.id===id); if(p){ p.status=st; p.paidAt=st==='lunas'?new Date().toISOString():null; saveDB(); renderPembayaran(); } }
 function renderPayRekap(){
   const aths=DB.athletes.filter(a=>a.approved), sessions=DB.schedules.filter(s=>String(s.month)===String(PAY_MONTH)&&s.year==2026);
   const rows=aths.map((a,i)=>{
@@ -1318,13 +1282,13 @@ function renderPayRekap(){
   return `<div class="toolbar no-print"><select onchange="setPayMonth(this.value)">${mOpts(PAY_MONTH,' 2026')}</select><button class="btn ${PAY_EDIT_MODE?'btn-warning':'btn-outline'} btn-sm" onclick="setEditMode(${!PAY_EDIT_MODE})">${PAY_EDIT_MODE?'✏️ Mode Edit':'👁️ Mode Lihat'}</button><button class="btn btn-outline btn-sm" onclick="exportExcel('bayar-rekap')">📤 Export</button><button class="btn btn-outline btn-sm" onclick="printPage()">🖨️ Print</button></div>${PAY_EDIT_MODE?'<div class="notice no-print" style="margin-bottom:12px">⚠️ Mode edit aktif — ubah nominal di kolom Lapangan/Bulanan</div>':''}
     <div class="card"><div class="card-head"><div class="card-title">📊 Rekap Pembayaran · ${monthName(+PAY_MONTH)} 2026</div></div><div class="table-scroll"><table><thead><tr><th>No</th><th>Nama</th><th>KU</th><th>Hadir</th><th>Lapangan</th><th>Bulanan</th><th>Total</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
 }
-async function updateRekapField(athId,val){
+function updateRekapField(athId,val){
   const sessions=DB.schedules.filter(s=>String(s.month)===String(PAY_MONTH)&&s.year==2026), fps=DB.fieldPayments.filter(p=>p.athleteId===athId&&sessions.some(s=>s.id===p.scheduleId));
   if(fps.length) fps.forEach(p=>p.amount=parseInt(val)||0);
   else if(sessions.some(s=>DB.attendance.find(x=>x.scheduleId===s.id&&x.athleteId===athId&&x.status==='hadir'))) DB.fieldPayments.push({id:uid(),athleteId:athId,scheduleId:sessions[0].id,amount:parseInt(val)||0,status:'belum',paidAt:null});
-  await saveDB();
+  saveDB();
 }
-async function updateRekapMonthly(athId,val){ const m=DB.monthlyPayments.find(p=>p.athleteId===athId&&String(p.month)===String(PAY_MONTH)); if(m){ m.amount=parseInt(val)||0; await saveDB(); } }
+function updateRekapMonthly(athId,val){ const m=DB.monthlyPayments.find(p=>p.athleteId===athId&&String(p.month)===String(PAY_MONTH)); if(m){ m.amount=parseInt(val)||0; saveDB(); } }
 
 // ==================== BUKU KAS UMUM (HIBRIDA: AUTO + MANUAL) ====================
 function getBukuKasAutoEntries(){
@@ -1513,30 +1477,30 @@ function renderBukuKas(){
     </div>`;
 }
 
-async function bkAddRow(type){
+function bkAddRow(type){
   const today=new Date();
   let dateStr=today.toISOString().slice(0,10);
   if(today.getMonth()+1!==+BK_MONTH||today.getFullYear()!==+BK_YEAR) dateStr=`${BK_YEAR}-${String(BK_MONTH).padStart(2,'0')}-01`;
   const row={id:uid(),date:dateStr,uraian:type==='masuk'?'Pemasukan Lain':'Pengeluaran Baru',type,amount:0,ket:'Manual'};
-  DB.cashEntries.push(row); await saveDB(); renderBukuKas();
+  DB.cashEntries.push(row); saveDB(); renderBukuKas();
   setTimeout(()=>{
     const inp=document.querySelector(`#page-bukukas tr[data-id="${row.id}"] input[type="text"]`);
     if(inp){ inp.focus(); inp.select(); }
   },40);
 }
 
-async function bkUpdateField(id,field,val){
+function bkUpdateField(id,field,val){
   const t=DB.cashEntries.find(x=>x.id===id); if(!t) return;
-  t[field]=val; await saveDB();
+  t[field]=val; saveDB();
   if(field==='date') renderBukuKas();
 }
 
-async function bkAmountInput(e,id,colType){
+function bkAmountInput(e,id,colType){
   const num=parseInt(e.target.value.replace(/[^0-9]/g,''),10)||0;
   const t=DB.cashEntries.find(x=>x.id===id); if(!t) return;
   t.type=colType; t.amount=num;
   e.target.value=num?num.toLocaleString('id-ID'):'0';
-  await saveDB();
+  saveDB();
   const saldoAwal=getBkSaldoAwal(BK_MONTH,BK_YEAR), txs=getBkMonthEntries(BK_MONTH,BK_YEAR);
   let totalMasuk=0, totalKeluar=0, running=saldoAwal;
   txs.forEach(x=>{
@@ -1554,12 +1518,12 @@ async function bkAmountInput(e,id,colType){
 
 async function bkDeleteRow(id){
   if(!await askConfirm('Hapus baris transaksi ini?')) return;
-  DB.cashEntries=DB.cashEntries.filter(x=>x.id!==id); await saveDB(); renderBukuKas();
+  DB.cashEntries=DB.cashEntries.filter(x=>x.id!==id); saveDB(); renderBukuKas();
 }
 
-async function bkDuplicateRow(id){
+function bkDuplicateRow(id){
   const t=DB.cashEntries.find(x=>x.id===id); if(!t) return;
-  DB.cashEntries.push({...t,id:uid()}); await saveDB(); renderBukuKas();
+  DB.cashEntries.push({...t,id:uid()}); saveDB(); renderBukuKas();
 }
 
 function bkExportExcel(){
@@ -1654,7 +1618,7 @@ function renderAkunSiswa(){
     <div class="card"><div class="card-head"><div class="card-title">💰 Pembayaran Terbaru</div></div><div class="table-scroll"><table><thead><tr><th>Jenis</th><th>Periode</th><th>Nominal</th><th>Status</th></tr></thead><tbody>${recPay||'<tr><td colspan="4"><div class="empty">Belum ada</div></td></tr>'}</tbody></table></div></div></div>
     <div class="card"><div class="card-head"><div class="card-title">📈 Progres Latihan</div><span class="badge badge-green">${pct}%</span></div><div class="card-body">${progHtml||'<div class="empty"><div class="em">📈</div><div>Belum ada penilaian dari pelatih</div></div>'}</div></div>`;
 }
-async function confirmAttend(sid,aid,st){ let r=DB.attendance.find(a=>a.scheduleId===sid&&a.athleteId===aid); if(r) r.athleteConfirmed=st; else DB.attendance.push({id:uid(),scheduleId:sid,athleteId:aid,status:'',note:'',athleteConfirmed:st}); await saveDB(); renderAkunSiswa(); alert('✅ Konfirmasi terkirim: '+(st==='hadir'?'Hadir':'Tidak Hadir')); }
+function confirmAttend(sid,aid,st){ let r=DB.attendance.find(a=>a.scheduleId===sid&&a.athleteId===aid); if(r) r.athleteConfirmed=st; else DB.attendance.push({id:uid(),scheduleId:sid,athleteId:aid,status:'',note:'',athleteConfirmed:st}); saveDB(); renderAkunSiswa(); alert('✅ Konfirmasi terkirim: '+(st==='hadir'?'Hadir':'Tidak Hadir')); }
 
 function waNumber(raw){
   const s=String(raw||'');
@@ -1761,7 +1725,7 @@ async function deleteAdmin(userId,label){
   if(!await askConfirm(`Hapus akun ${label}?\n\nAkun ini tidak bisa login lagi.`)) return;
   showLoading('Menghapus akun...','Mohon tunggu');
   try{ await callEdge({action:'delete_user',user_id:userId}); hideLoading(); STAFF_LIST=null;
-    DB.coaches.forEach(c=>{ if(c.authUserId===userId) c.authUserId=null; }); await saveDB(); renderSetting(); }
+    DB.coaches.forEach(c=>{ if(c.authUserId===userId) c.authUserId=null; }); saveDB(); renderSetting(); }
   catch(e){ hideLoading(); alert('❌ Gagal menghapus akun:\n'+e.message); }
 }
 
@@ -1859,16 +1823,16 @@ function renderSetting(){
   $('page-setting').innerHTML=`<div class="tabs no-print">${tabs}</div>`+views[SET_TAB]();
   if(SET_TAB==='user' && REAL_ROLE==='superadmin' && STAFF_LIST===null) loadStaff();
 }
-async function saveLoginPage(){ DB.settings.loginHero=$('editorContent').innerHTML; await saveDB(); applySettingsToUI(); alert('✅ Tampilan halaman login berhasil disimpan!'); }
-async function saveWaTemplate(){ DB.settings.waTemplate=$('set_wa_template').value; await saveDB(); alert('✅ Template WhatsApp berhasil disimpan!'); }
-async function saveSetBukuKas(){
+function saveLoginPage(){ DB.settings.loginHero=$('editorContent').innerHTML; saveDB(); applySettingsToUI(); alert('✅ Tampilan halaman login berhasil disimpan!'); }
+function saveWaTemplate(){ DB.settings.waTemplate=$('set_wa_template').value; saveDB(); alert('✅ Template WhatsApp berhasil disimpan!'); }
+function saveSetBukuKas(){
   Object.assign(DB.settings,{
     cashInitialBalance:parseInt($('set_bk_awal').value)||0,
     cashTitimangsa:$('set_bk_titimangsa').value.trim(),
     cashSign1:$('set_bk_sign1').value.trim()||'Ketua / Manajemen',
     cashSign2:$('set_bk_sign2').value.trim()||'Bendahara / Admin'
   });
-  await saveDB(); alert('✅ Pengaturan Buku Kas disimpan');
+  saveDB(); alert('✅ Pengaturan Buku Kas disimpan');
 }
 
 async function saveSetNominal(){ 
@@ -1886,22 +1850,25 @@ async function saveSetNominal(){
     if (p.status === 'belum') p.amount = newField;
   });
 
-  await saveDB(); 
-  hideLoading();
-  alert('✅ Nominal dan tagihan yang belum lunas berhasil diperbarui'); 
+  saveDB(); 
+  
+  setTimeout(() => {
+    hideLoading();
+    alert('✅ Nominal dan tagihan yang belum lunas berhasil diperbarui'); 
+  }, 1500);
 }
 
-async function addLocation(){ const n=await askPrompt('Nama lokasi baru:','Lapangan C'); if(n){ DB.settings.locations.push(n); await saveDB(); renderSetting(); } }
-async function setDefaultLocation(l){ DB.settings.defaultLocation=l; await saveDB(); renderSetting(); }
-async function deleteLocation(i){ if(await askConfirm(`Hapus lokasi "${DB.settings.locations[i]}"?`)){ DB.settings.locations.splice(i,1); await saveDB(); renderSetting(); } }
-async function saveSetProfil(){ Object.assign(DB.settings,{clubName:$('set_clubname').value,clubAddress:$('set_clubaddr').value,clubPhone:$('set_clubphone').value,clubEmail:$('set_clubemail').value}); await saveDB(); applySettingsToUI(); alert('✅ Profil disimpan & UI diperbarui'); }
-function uploadLogo(inp){ const f=inp.files[0]; if(!f) return; if(f.size>2*1024*1024) return alert('Max 2MB'); const r=new FileReader(); r.onload=async e=>{ DB.settings.clubLogo=e.target.result; await saveDB(); applySettingsToUI(); renderSetting(); alert('✅ Logo tersimpan'); }; r.readAsDataURL(f); }
-async function toggleAthApp(id,val){ const a=getAthlete(id); if(!a||(!val&&!await askConfirm(`Nonaktifkan akun ${a.name}?`))) return; a.approved=val; await saveDB(); renderSetting(); }
+async function addLocation(){ const n=await askPrompt('Nama lokasi baru:','Lapangan C'); if(n){ DB.settings.locations.push(n); saveDB(); renderSetting(); } }
+function setDefaultLocation(l){ DB.settings.defaultLocation=l; saveDB(); renderSetting(); }
+async function deleteLocation(i){ if(await askConfirm(`Hapus lokasi "${DB.settings.locations[i]}"?`)){ DB.settings.locations.splice(i,1); saveDB(); renderSetting(); } }
+function saveSetProfil(){ Object.assign(DB.settings,{clubName:$('set_clubname').value,clubAddress:$('set_clubaddr').value,clubPhone:$('set_clubphone').value,clubEmail:$('set_clubemail').value}); saveDB(); applySettingsToUI(); alert('✅ Profil disimpan & UI diperbarui'); }
+function uploadLogo(inp){ const f=inp.files[0]; if(!f) return; if(f.size>2*1024*1024) return alert('Max 2MB'); const r=new FileReader(); r.onload=e=>{ DB.settings.clubLogo=e.target.result; saveDB(); applySettingsToUI(); renderSetting(); alert('✅ Logo tersimpan'); }; r.readAsDataURL(f); }
+async function toggleAthApp(id,val){ const a=getAthlete(id); if(!a||(!val&&!await askConfirm(`Nonaktifkan akun ${a.name}?`))) return; a.approved=val; saveDB(); renderSetting(); }
 
 async function saveAllPermissions(){
   const roles = Object.keys(ROLE_LABELS).filter(r => r !== 'superadmin');
   let ok = true;
-  showLoading('Menyimpan hak akses...','Mohon tunggu');
+  showLoading('Menyimpan hak akses...', 'Mohon tunggu');
   
   for (const role of roles) {
     const checked = Array.from(document.querySelectorAll(`input[type="checkbox"][data-role="${role}"]:checked`)).map(cb => cb.dataset.page);
@@ -2114,11 +2081,10 @@ async function createAccountsFor(list){
     const chunk=list.slice(i,i+25);
     showLoading('Memproses akun login...',`${Math.min(i+25,list.length)} dari ${list.length} atlet`);
     try{
-      const res=await callEdge({action:'bulk_create_athlete_accounts',athletes:chunk.map(a=>({id:String(a.id),auth_user_id:a.authUserId||a.auth_user_id||undefined}))});
+      const res=await callEdge({action:'bulk_create_athlete_accounts',athletes:chunk.map(a=>({id:a.id,auth_user_id:a.authUserId||undefined}))});
       (res.results||[]).forEach(x=>{
-        const a=DB.athletes.find(c=>String(c.id)===String(x.id))||chunk.find(c=>String(c.id)===String(x.id));
-        if(x.user_id && a){ a.authUserId=x.user_id; a.auth_user_id=x.user_id; }
-        if(x.status==='created') r.created++;
+        const a=chunk.find(c=>c.id===x.id);
+        if(x.status==='created'){ if(a) a.authUserId=x.user_id; r.created++; }
         else if(x.status==='migrated') r.migrated++;
         else if(x.status==='already') r.already++;
         else if(x.error==='Akun sudah ada') r.exists++;
@@ -2126,7 +2092,6 @@ async function createAccountsFor(list){
       });
     }catch(e){ chunk.forEach(a=>r.fail.push(`${a.name}: ${e.message}`)); }
   }
-  await saveDB();
   return r;
 }
 const accountReport=r=>'🔐 Hasil akun login:'
@@ -2139,34 +2104,25 @@ async function bulkCreateAccounts(){
   if(REAL_ROLE!=='superadmin') return;
   const list=DB.athletes.slice();
   if(!list.length) return alert('Belum ada data atlet.');
-  const baru=list.filter(a=>!(a.authUserId||a.auth_user_id)).length, lama=list.length-baru;
+  const baru=list.filter(a=>!a.authUserId).length, lama=list.length-baru;
   if(!await askConfirm(`Seragamkan login semua atlet ke ID Atlet?\n\n• ${baru} atlet belum punya akun: dibuatkan akun (password awal 123456, wajib diganti saat login pertama)\n• ${lama} atlet sudah punya akun: login dialihkan ke ID, password lama TETAP. Email lama tidak bisa dipakai lagi.\n\nAkun pelatih/admin tidak diubah. Pastikan siswa sudah diberi tahu ID mereka.`)) return;
-  try{ const r=await createAccountsFor(list); hideLoading(); alert(accountReport(r)); renderSetting(); }
+  try{ const r=await createAccountsFor(list); saveDB(); hideLoading(); alert(accountReport(r)); renderSetting(); }
   finally{ hideLoading(); }
 }
 async function confirmImport(){
   if(!importedData) return alert('Pilih file dulu');
-  let count=0, today=new Date().toISOString().slice(0,10);
-  const added=[], invalid=[];
-  importedData.slice(1).filter(r=>Array.isArray(r)&&r.some(Boolean)).forEach((row,idx)=>{
-    const [name,g,bp,bd,sch,ph,st]=row;
-    const cleanName=String(name??'').trim();
-    if(!cleanName||!bd||DB.athletes.some(a=>String(a.name).toLowerCase()===cleanName.toLowerCase())) return;
-    const bdStr=parseExcelDate(bd);
-    if(!bdStr){ invalid.push(`Baris ${idx+2} (${cleanName}): "${bd}"`); return; }
-    const rec={id:generateAthleteId(),name:cleanName,gender:String(g||'L')[0].toUpperCase()==='P'?'P':'L',birthPlace:String(bp||'').trim(),birthDate:bdStr,ku:calcKU(bdStr),joinDate:today,school:String(sch||'').trim(),parentPhone:String(ph||'').trim(),address:'',status:String(st||'Aktif').trim()||'Aktif',approved:true,authUserId:null,auth_user_id:null,createdAt:new Date().toISOString()};
+  let count=0, today=new Date().toISOString().slice(0,10); const added=[];
+  importedData.slice(1).filter(r=>r.some(Boolean)).forEach(([name,g,bp,bd,sch,ph,st])=>{
+    if(!name||!bd||DB.athletes.some(a=>a.name.toLowerCase()===String(name).toLowerCase())) return;
+    const bdStr=typeof bd==='number'?new Date((bd-25569)*864e5).toISOString().slice(0,10):bd;
+    const rec={id:generateAthleteId(),name:String(name),gender:String(g||'L')[0]==='P'?'P':'L',birthPlace:String(bp||''),birthDate:bdStr,ku:calcKU(bdStr),joinDate:today,school:String(sch||''),parentPhone:String(ph||''),address:'',status:String(st||'Aktif'),approved:true,createdAt:new Date().toISOString()};
     DB.athletes.push(rec); added.push(rec);
     count++;
   });
-  if(invalid.length){
-    const addedIds=new Set(added.map(a=>a.id));
-    DB.athletes=DB.athletes.filter(a=>!addedIds.has(a.id));
-    return alert('❌ Import dibatalkan karena format tanggal lahir tidak valid:\n\n'+invalid.slice(0,10).join('\n'));
-  }
-  await saveDB();
+  saveDB();
   let msg=`✅ Berhasil import ${count} atlet.`;
   if(count && $('importMakeAccount')?.checked){
-    try{ const r=await createAccountsFor(added); msg+='\n\n'+accountReport(r); }
+    try{ const r=await createAccountsFor(added); saveDB(); msg+='\n\n'+accountReport(r); }
     finally{ hideLoading(); }
   } else if(count) msg+='\nCatatan: tanpa akun login. Bisa dibuat nanti lewat Setting > Akun > Buat Akun Massal.';
   alert(msg);
@@ -2229,106 +2185,178 @@ async function printPage(){
     .print-header-inner>div{flex:1;padding:0 64px;text-align:center}
     .print-logo{position:absolute;left:0;top:0;width:56px;height:56px;object-fit:contain}
     .print-club{font-size:20px;font-weight:800;color:#065F46}.print-addr{font-size:12px;color:#475569}
-    .print-title{margin-top:10px;text-align:center;font-size:16px;font-weight:800;letter-spacing:.14em}
-    .print-title::after{content:"";display:block;width:64px;height:3px;background:#10B981;margin:5px auto 0;border-radius:2px}
-    .print-meta{text-align:center;font-size:12px;color:#64748B;margin-top:5px}
-    .print-footer{display:flex!important;justify-content:space-between;margin-top:24px;padding-top:8px;border-top:1px solid #CBD5E1;font-size:11px;color:#64748B}
+    .print-title{margin-top:10px;text-align:center;font-weight:800;letter-spacing:.14em}.print-meta{text-align:center;font-size:12px;color:#64748B;margin-top:5px}
+    .print-footer{display:flex!important;justify-content:space-between;margin-top:20px;padding-top:6px;border-top:1px solid #CBD5E1;font-size:12px;color:#64748B}
     .print-only{display:inline!important}td.print-only,th.print-only{display:table-cell!important}
+    .table-scroll{overflow:visible!important}
   }`;
+  const html = `<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+    <title>${esc(title)}</title>${fonts}${styles}<style>${pageCss}${screenCss}</style></head><body>
+    ${$('printHeader').outerHTML}
+    <div class="app active"><div class="main"><main class="content"><div class="page active" id="${esc(pageEl.id)}">${clone.innerHTML}</div></main></div></div>
+    ${document.querySelector('.print-footer').outerHTML}
+    </body></html>`;
+  w.document.open(); w.document.write(html); w.document.close();
 
-  w.document.open();
-  w.document.write(`<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><title>${esc(title)}</title>${fonts}${styles}<style>${pageCss}${screenCss}</style></head><body>`
-    + `<div class="app active"><div class="main"><main class="content">`
-    + $('printHeader').outerHTML
-    + `<div class="page active" id="${esc(pageEl.id)}">${clone.innerHTML}</div>`
-    + document.querySelector('.print-footer').outerHTML
-    + `</main></div></div>`
-    + `<script>addEventListener('load',()=>setTimeout(()=>print(),250));<\/script></body></html>`);
-  w.document.close();
+  let done=false; const go=()=>{ if(done) return; done=true; try{ w.focus(); w.print(); }catch(e){} };
+  const sheets=[...w.document.querySelectorAll('link[rel="stylesheet"]')]; let pending=sheets.length;
+  if(!pending) setTimeout(go,300);
+  sheets.forEach(l=>{ const fin=()=>{ if(--pending<=0) setTimeout(go,300); }; l.addEventListener('load',fin); l.addEventListener('error',fin); });
+  setTimeout(go,3000);
 }
 
-// === ASISTEN BOT (REKAP & TAGIHAN) ===
-let BOT_OPEN=false, BOT_LOG=[];
-const botCanUse=()=>!!(CURRENT_USER && CURRENT_ROLE!=='athlete');
-function botEnsureUI(){
+document.addEventListener('DOMContentLoaded',async()=>{
+  if(!sb||SUPABASE_URL.includes('ISI-')) alert('⚠️ Isi SUPABASE_URL dan SUPABASE_ANON_KEY di bagian atas blok script pada file ini.');
+  showLoading('Memuat aplikasi...','Menyiapkan data pengaturan');
+  await loadPublicSettings(); applySettingsToUI();
+  let session=null; try{ session=(await sb.auth.getSession()).data?.session; }catch(e){ console.error(e); }
+  if(session) await bootAfterAuth(session.user); else { hideLoading(); $('loginScreen').style.display='grid'; }
+});
+
+// ================= CHATBOT ASISTEN (berbasis aturan, tanpa AI eksternal) =================
+const BOT_ROLES={fin:['superadmin','payadmin'],ath:['superadmin'],att:['superadmin','fieldadmin','coach'],sch:['superadmin','coach','fieldadmin','payadmin']};
+let BOT_LOG=[], BOT_OPEN=false;
+const botCan=k=>BOT_ROLES[k].includes(CURRENT_ROLE);
+const BOT_MON=[['januari','jan'],['februari','feb','pebruari'],['maret','mar'],['april','apr'],['mei'],['juni','jun'],['juli','jul'],['agustus','agu','agt','agus'],['september','sep','sept'],['oktober','okt'],['november','nov','nop'],['desember','des']];
+function botPeriod(q){
+  const now=new Date(); let m=now.getMonth()+1, y=now.getFullYear(), label='bulan ini';
+  if(/bulan (lalu|kemarin)/.test(q)){ m--; if(m<1){m=12;y--;} }
+  else if(/bulan depan/.test(q)){ m++; if(m>12){m=1;y++;} }
+  for(let i=0;i<12;i++){ if(new RegExp('\\b('+BOT_MON[i].join('|')+')\\b').test(q)){ m=i+1; break; } }
+  const ym=q.match(/\b(20\d{2})\b/); if(ym) y=+ym[1];
+  return {m,y,text:`${MONTHS[m-1]} ${y}`};
+}
+const botHas=(q,re)=>re.test(q);
+const botLink=(page,label)=>ROLE_ACCESS[CURRENT_ROLE]?.includes(page)?`<div style="margin-top:6px"><a href="#" onclick="botGo('${page}');return false" style="color:#059669;font-weight:700;text-decoration:none">→ Buka ${label||PAGE_LABELS[page]}</a></div>`:'';
+function botGo(page){ showPage(page); botToggle(false); }
+function botCalcFinance(m,y){
+  const awal=getBkSaldoAwal(m,y), txs=getBkMonthEntries(m,y);
+  let masuk=0, keluar=0, auto=0, manual=0;
+  txs.forEach(t=>{ const a=+t.amount||0; if(t.type==='masuk'){ masuk+=a; if(t.isAuto) auto+=a; else manual+=a; } else keluar+=a; });
+  return {awal,masuk,keluar,akhir:awal+masuk-keluar,auto,manual,n:txs.length};
+}
+function botUnpaid(m,y,limit){
+  const map={}, add=(id,amt,jenis)=>{ if(!id) return; const r=map[id]||(map[id]={name:getAthlete(id)?.name||id,total:0,items:[]}); r.total+=amt; r.items.push(jenis); };
+  DB.monthlyPayments.forEach(p=>{ if(p.status==='belum'&&(m==null||(p.month==m&&p.year==y))) add(p.athleteId,+p.amount||0,`SPP ${MONTHS[p.month-1]} ${p.year}`); });
+  DB.fieldPayments.forEach(p=>{ if(p.status!=='belum') return; const s=getSchedule(p.scheduleId); if(m==null||(s&&s.month==m&&s.year==y)) add(p.athleteId,+p.amount||0,`Lapangan${s?` P${s.pertemuan} S${s.sessionNo}`:''}`); });
+  const list=Object.values(map).sort((a,b)=>b.total-a.total);
+  return {list:limit?list.slice(0,limit):list,count:list.length,sum:list.reduce((s,x)=>s+x.total,0)};
+}
+function botAnswer(raw){
+  const q=raw.toLowerCase().trim(), p=botPeriod(q), all=botHas(q,/semua|keseluruhan|total semua/);
+  if(/^(hai|halo|hi|hello|pagi|siang|sore|malam|assalam)/.test(q)) return 'Halo! Tanyakan ringkasan keuangan, tunggakan, atlet, kehadiran, atau jadwal.'+botHelpHint();
+  if(botHas(q,/bantuan|help|bisa apa|menu|contoh|pertanyaan/)) return botHelpText();
+  // Keuangan
+  if(botHas(q,/buku kas|saldo|pemasukan|pengeluaran|kas\b|keuangan|uang masuk|uang keluar/)){
+    if(!botCan('fin')) return 'Maaf, data keuangan hanya tersedia untuk Super Admin dan Admin Pembayaran.';
+    const f=botCalcFinance(p.m,p.y);
+    return `<b>📒 Ringkasan Buku Kas ${p.text}</b><br>• Saldo awal: <b>${fmtMoney(f.awal)}</b><br>• Pemasukan: <b>${fmtMoney(f.masuk)}</b><br>&nbsp;&nbsp;– Otomatis (SPP/Lapangan): ${fmtMoney(f.auto)}<br>&nbsp;&nbsp;– Manual: ${fmtMoney(f.manual)}<br>• Pengeluaran: <b>${fmtMoney(f.keluar)}</b><br>• <b>Saldo akhir: ${fmtMoney(f.akhir)}</b><br><span style="color:#64748B;font-size:11px">${f.n} transaksi tercatat</span>`+botLink('bukukas','Buku Kas');
+  }
+  // Tunggakan / belum bayar
+  if(botHas(q,/tunggak|belum bayar|nunggak|hutang|piutang|tagihan/)){
+    if(!botCan('fin')) return 'Maaf, data pembayaran hanya tersedia untuk Super Admin dan Admin Pembayaran.';
+    const u=botUnpaid(all?null:p.m,all?null:p.y,8), lbl=all?'semua periode':p.text;
+    if(!u.count) return `Tidak ada tunggakan untuk ${lbl}. 🎉`+botLink('pembayaran','Pembayaran');
+    return `<b>💰 Belum Bayar (${lbl})</b><br>${u.count} atlet · Total <b>${fmtMoney(u.sum)}</b><br>`+u.list.map(x=>`• ${esc(x.name)}: ${fmtMoney(x.total)} <span style="color:#64748B">(${x.items.length} item)</span>`).join('<br>')+(u.count>8?`<br><span style="color:#64748B">...dan ${u.count-8} atlet lainnya</span>`:'')+botLink('pembayaran','Pembayaran');
+  }
+  // Atlet & pending
+  if(botHas(q,/atlet|siswa|pemain|pending|belum disetujui|approval/)){
+    if(!botCan('ath')) return 'Maaf, ringkasan database atlet hanya tersedia untuk Super Admin.';
+    if(botHas(q,/pending|belum disetujui|approval/)){
+      const pend=DB.athletes.filter(a=>!a.approved);
+      if(!pend.length) return 'Tidak ada atlet yang menunggu persetujuan.';
+      return `<b>⏳ Pending Approval (${pend.length})</b><br>`+pend.slice(0,10).map(a=>`• ${esc(a.name)} (${a.ku||'—'})`).join('<br>')+botLink('dashboard','Dashboard');
+    }
+    const app=DB.athletes.filter(a=>a.approved), act=app.filter(a=>a.status==='Aktif');
+    const byKU={}; act.forEach(a=>{ const k=a.ku||'Lainnya'; byKU[k]=(byKU[k]||0)+1; });
+    const kuTxt=Object.entries(byKU).sort().map(([k,v])=>`${k}: ${v}`).join(' · ');
+    const pend=DB.athletes.filter(a=>!a.approved).length;
+    return `<b>👥 Ringkasan Atlet</b><br>• Terdaftar (approved): <b>${app.length}</b><br>• Aktif: <b>${act.length}</b> · Off: ${app.length-act.length}<br>• Pending approval: <b>${pend}</b>${kuTxt?`<br>• Per KU (aktif): ${kuTxt}`:''}`+botLink('database','Database Atlet');
+  }
+  // Kehadiran / presensi
+  if(botHas(q,/hadir|absen|presensi|izin|alpa|rajin/)){
+    if(!botCan('att')) return 'Maaf, data presensi tidak tersedia untuk peran Anda.';
+    const ss=DB.schedules.filter(s=>s.month==p.m&&s.year==p.y), ids=new Set(ss.map(s=>s.id));
+    if(!ss.length) return `Belum ada jadwal sesi di ${p.text}.`+botLink('presensi','Presensi');
+    const recs=DB.attendance.filter(a=>ids.has(a.scheduleId));
+    const h=recs.filter(a=>a.status==='hadir').length, iz=recs.filter(a=>a.status==='izin').length, al=recs.filter(a=>a.status==='alpa').length;
+    const rate=(h+iz+al)?Math.round(h/(h+iz+al)*100):0;
+    const perAth={}; recs.forEach(a=>{ if(a.status==='hadir') perAth[a.athleteId]=(perAth[a.athleteId]||0)+1; });
+    const top=Object.entries(perAth).sort((a,b)=>b[1]-a[1]).slice(0,5);
+    return `<b>✅ Presensi ${p.text}</b><br>${ss.length} sesi · Tingkat hadir <b>${rate}%</b><br>• Hadir: ${h} · Izin: ${iz} · Alpa: ${al}`+(top.length?`<br><b>Terajin:</b><br>`+top.map(([id,n])=>`• ${esc(getAthlete(id)?.name||id)}: ${n}×`).join('<br>'):'')+botLink('presensi','Presensi');
+  }
+  // Jadwal / agenda / event
+  if(botHas(q,/jadwal|latihan|agenda|event|besok|minggu|hari ini|berikutnya|selanjutnya/)){
+    if(!botCan('sch')) return 'Maaf, informasi jadwal tidak tersedia untuk peran Anda.';
+    const today=todayLocal();
+    const items=[...DB.schedules.filter(s=>s.date>=today).map(s=>({date:s.date,label:`Latihan P${s.pertemuan} S${s.sessionNo} (${s.startTime||'—'})`,loc:s.location})),
+      ...DB.events.filter(e=>e.date>=today||(e.endDate&&e.endDate>=today)).map(e=>({date:e.date,label:`Event: ${e.title}`,loc:e.location}))].sort((a,b)=>a.date.localeCompare(b.date)).slice(0,5);
+    if(!items.length) return 'Belum ada jadwal atau event mendatang.'+botLink('kalender','Kalender');
+    return `<b>📅 Agenda Terdekat</b><br>`+items.map(i=>`• <b>${fmtDate(i.date)}</b> — ${esc(i.label)}${i.loc?` <span style="color:#64748B">@ ${esc(i.loc)}</span>`:''}`).join('<br>')+botLink('kalender','Kalender');
+  }
+  // Pelatih
+  if(botHas(q,/pelatih|coach/)){
+    if(!botCan('ath')) return 'Maaf, data pelatih hanya tersedia untuk Super Admin.';
+    const act=DB.coaches.filter(c=>c.status==='Aktif').length;
+    return `<b>🎯 Pelatih</b><br>Total <b>${DB.coaches.length}</b> pelatih (${act} aktif).`+botLink('database','Database');
+  }
+  return 'Saya belum mengerti pertanyaan itu.'+botHelpHint();
+}
+function botHelpHint(){ return '<br><span style="color:#64748B;font-size:11.5px">Ketik "bantuan" atau klik salah satu tombol di bawah.</span>'; }
+function botHelpText(){
+  const l=[];
+  if(botCan('fin')) l.push('• "saldo bulan ini" / "pemasukan Oktober 2026"','• "siapa belum bayar" / "tunggakan semua"');
+  if(botCan('ath')) l.push('• "jumlah atlet" / "atlet pending"');
+  if(botCan('att')) l.push('• "kehadiran bulan ini"');
+  if(botCan('sch')) l.push('• "jadwal terdekat"');
+  return '<b>Yang bisa saya bantu:</b><br>'+l.join('<br>');
+}
+function botChips(){
+  const c=[];
+  if(botCan('fin')) c.push(['💰 Belum bayar','siapa belum bayar'],['📒 Saldo bulan ini','saldo bulan ini']);
+  if(botCan('ath')) c.push(['👥 Jumlah atlet','jumlah atlet'],['⏳ Pending','atlet pending']);
+  if(botCan('att')) c.push(['✅ Kehadiran','kehadiran bulan ini']);
+  if(botCan('sch')) c.push(['📅 Jadwal terdekat','jadwal terdekat']);
+  return c;
+}
+function botMount(){
   if($('botFab')) return;
   const st=document.createElement('style');
-  st.textContent=`#botFab{position:fixed;right:20px;bottom:20px;z-index:9990;width:54px;height:54px;border-radius:50%;background:var(--pri);color:#fff;font-size:24px;box-shadow:0 10px 25px rgba(16,185,129,.35);display:none;align-items:center;justify-content:center}#botFab:hover{background:var(--pri-d);transform:translateY(-2px)}#botPanel{position:fixed;right:20px;bottom:84px;z-index:9990;width:360px;max-width:calc(100vw - 24px);height:470px;max-height:calc(100vh - 110px);background:#fff;border:1px solid var(--bdr);border-radius:14px;box-shadow:0 20px 45px rgba(15,23,42,.22);display:none;flex-direction:column;overflow:hidden}#botPanel.open{display:flex}.bot-hd{background:var(--side);color:#fff;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;font-weight:700;font-size:13.5px}.bot-msg-wrap{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px;background:#F8FAFC}.bot-msg{max-width:88%;padding:9px 12px;border-radius:12px;font-size:12.5px;line-height:1.45;white-space:pre-wrap;word-break:break-word}.bot-msg.user{align-self:flex-end;background:var(--pri);color:#fff;border-bottom-right-radius:4px}.bot-msg.bot{align-self:flex-start;background:#fff;color:var(--txt);border:1px solid var(--bdr);border-bottom-left-radius:4px}.bot-msg a{color:var(--pri-d);font-weight:700;text-decoration:underline}.bot-in-wrap{display:flex;gap:6px;padding:10px;border-top:1px solid var(--bdr);background:#fff}.bot-in-wrap input{flex:1;border:1.5px solid var(--bdr);border-radius:9px;padding:8px 11px;font-size:12.5px;outline:none}.bot-in-wrap input:focus{border-color:var(--pri)}@media print{#botFab,#botPanel{display:none!important}}`;
+  st.textContent=`#botFab{position:fixed;right:18px;bottom:18px;z-index:900;background:#10B981;color:#fff;border-radius:999px;padding:11px 16px;font-weight:700;font-size:13px;box-shadow:0 6px 18px rgba(15,23,42,.22);display:none;align-items:center;gap:6px;transition:.15s}#botFab:hover{background:#059669;transform:translateY(-1px)}
+  #botPanel{position:fixed;right:18px;bottom:72px;z-index:901;width:340px;max-width:calc(100vw - 24px);height:460px;max-height:calc(100vh - 100px);background:#fff;border:1px solid #E2E8F0;border-radius:14px;box-shadow:0 16px 40px rgba(15,23,42,.22);display:none;flex-direction:column;overflow:hidden}
+  #botPanel.open{display:flex}#botHead{background:#0F172A;color:#fff;padding:11px 14px;display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:13.5px}
+  #botHead button{color:#CBD5E1;font-size:18px;line-height:1}#botMsgs{flex:1;overflow-y:auto;padding:12px;background:#F8FAFC;display:flex;flex-direction:column;gap:8px;font-size:12.5px}
+  .bm{padding:8px 11px;border-radius:11px;max-width:90%;line-height:1.45;word-wrap:break-word}.bm-u{background:#10B981;color:#fff;align-self:flex-end;border-bottom-right-radius:3px}.bm-b{background:#fff;border:1px solid #E2E8F0;color:#0F172A;align-self:flex-start;border-bottom-left-radius:3px}
+  #botChips{padding:7px 10px;border-top:1px solid #E2E8F0;display:flex;gap:5px;flex-wrap:wrap;background:#fff}#botChips button{font-size:11px;padding:4px 9px;border-radius:999px;border:1px solid #CBD5E1;background:#F8FAFC;color:#0F172A;font-weight:600}#botChips button:hover{background:#D1FAE5;border-color:#10B981}
+  #botForm{display:flex;gap:6px;padding:8px 10px;border-top:1px solid #E2E8F0;background:#fff}#botForm input{flex:1;border:1.5px solid #E2E8F0;border-radius:8px;padding:7px 10px;font-size:12.5px}#botForm input:focus{outline:none;border-color:#10B981}#botForm button{background:#10B981;color:#fff;padding:7px 12px;border-radius:8px;font-weight:700;font-size:12.5px}
+  @media print{#botFab,#botPanel{display:none!important}}`;
   document.head.appendChild(st);
-  const fab=document.createElement('button'); fab.id='botFab'; fab.type='button'; fab.title='Asisten Bot'; fab.textContent='🤖'; fab.onclick=botToggle;
-  const pnl=document.createElement('div'); pnl.id='botPanel';
-  pnl.innerHTML=`<div class="bot-hd"><span>🤖 Asisten FutsalClub</span><button type="button" onclick="botToggle()" style="color:#fff;font-size:16px">✕</button></div><div class="bot-msg-wrap" id="botMsgs"></div><form class="bot-in-wrap" onsubmit="botSubmit(event)"><input id="botInput" placeholder="Ketik perintah..." autocomplete="off"><button class="btn btn-primary btn-sm" type="submit">Kirim</button></form>`;
-  document.body.append(fab,pnl);
+  document.body.insertAdjacentHTML('beforeend',`<button id="botFab" class="no-print" onclick="botToggle()" aria-label="Asisten">💬 Asisten</button>
+    <div id="botPanel" class="no-print"><div id="botHead"><span>💬 Asisten Data</span><button onclick="botToggle(false)" aria-label="Tutup">×</button></div>
+    <div id="botMsgs"></div><div id="botChips"></div>
+    <form id="botForm" onsubmit="botSend();return false"><input id="botIn" placeholder="Tulis pertanyaan..." autocomplete="off"><button type="submit">Kirim</button></form></div>`);
 }
 function botRefresh(){
-  botEnsureUI(); const ok=botCanUse();
-  $('botFab').style.display=ok?'flex':'none';
-  if(!ok){ BOT_OPEN=false; $('botPanel').classList.remove('open'); return; }
-  if(!BOT_LOG.length) BOT_LOG.push({who:'bot',text:'Halo! Ketik:\n• rekap [nama]\n• tagihan [nama]\n• wa [nama]\n• rekap bulan [1-12]\n• rekap ku [U-10/U-12/U-14/U-16]'});
-  $('botMsgs').innerHTML=BOT_LOG.map(m=>`<div class="bot-msg ${m.who}">${botFmt(m.text)}</div>`).join('');
-  $('botMsgs').scrollTop=$('botMsgs').scrollHeight;
+  botMount();
+  const show=!!CURRENT_USER && CURRENT_ROLE!=='athlete' && $('app').classList.contains('active');
+  $('botFab').style.display=show?'flex':'none';
+  if(!show){ BOT_OPEN=false; $('botPanel').classList.remove('open'); return; }
+  $('botChips').innerHTML=botChips().map(([l,q])=>`<button type="button" onclick="botAsk('${q}')">${l}</button>`).join('');
+  if(!BOT_LOG.length) BOT_LOG.push({me:false,html:`Halo, <b>${esc(CURRENT_USER.name||'Admin')}</b>! Saya bisa merangkum data sesuai akses Anda.${botHelpHint()}`});
+  botRender();
 }
-function botFmt(t){
-  return esc(t).replace(/(https:\/\/wa\.me\/\d+\?text=[A-Za-z0-9%._~-]+)/g,'<a href="$1" target="_blank" rel="noopener">Buka WhatsApp ↗</a>');
+function botRender(){
+  const m=$('botMsgs'); if(!m) return;
+  m.innerHTML=BOT_LOG.map(x=>`<div class="bm ${x.me?'bm-u':'bm-b'}">${x.me?esc(x.text):x.html}</div>`).join('');
+  m.scrollTop=m.scrollHeight;
 }
-function botToggle(){ if(!botCanUse()) return; BOT_OPEN=!BOT_OPEN; $('botPanel').classList.toggle('open',BOT_OPEN); botRefresh(); if(BOT_OPEN) setTimeout(()=>$('botInput')?.focus(),50); }
-function botFind(q){
-  const s=q.trim().toLowerCase(); if(!s) return [];
-  const exact=DB.athletes.filter(a=>a.approved&&a.name.toLowerCase()===s);
-  return exact.length?exact:DB.athletes.filter(a=>a.approved&&a.name.toLowerCase().includes(s));
+function botToggle(force){
+  BOT_OPEN=force===undefined?!BOT_OPEN:force;
+  $('botPanel').classList.toggle('open',BOT_OPEN);
+  if(BOT_OPEN){ botRender(); setTimeout(()=>$('botIn')?.focus(),50); }
 }
-function botAthleteStats(a){
-  const m=+PAY_MONTH||new Date().getMonth()+1;
-  const att=DB.attendance.filter(x=>x.athleteId===a.id);
-  const h=att.filter(x=>x.status==='hadir').length, iz=att.filter(x=>x.status==='izin').length, al=att.filter(x=>x.status==='alpa').length;
-  const fDue=DB.fieldPayments.filter(p=>p.athleteId===a.id&&p.status==='belum').reduce((s,p)=>s+(+p.amount||0),0);
-  const mDue=DB.monthlyPayments.filter(p=>p.athleteId===a.id&&p.status==='belum').reduce((s,p)=>s+(+p.amount||0),0);
-  const mCur=DB.monthlyPayments.find(p=>p.athleteId===a.id&&+p.month===m&&p.year==2026);
-  return {h,iz,al,fDue,mDue,due:fDue+mDue,mCur,ps:progressSummary(a.id)};
-}
-function botReply(raw){
-  const t=raw.trim(), l=t.toLowerCase();
-  let m;
-  if((m=l.match(/^(?:rekap|info|profil)\s+bulan\s+([1-9]|1[0-2])$/))){
-    const mo=+m[1], aths=DB.athletes.filter(a=>a.approved&&a.status==='Aktif');
-    const hadir=DB.attendance.filter(x=>{const s=getSchedule(x.scheduleId);return s&&+s.month===mo&&x.status==='hadir';}).length;
-    const mPaid=DB.monthlyPayments.filter(p=>+p.month===mo&&p.status==='lunas').reduce((s,p)=>s+p.amount,0);
-    const mDue=DB.monthlyPayments.filter(p=>+p.month===mo&&p.status==='belum').reduce((s,p)=>s+p.amount,0);
-    return `Rekap ${monthName(mo)} 2026:\n• Atlet aktif: ${aths.length}\n• Total hadir: ${hadir}\n• Bulanan lunas: ${fmtMoney(mPaid)}\n• Bulanan belum: ${fmtMoney(mDue)}`;
-  }
-  if((m=l.match(/^(?:rekap|info|profil)\s+ku\s+(u-?\d+)$/))){
-    const ku=m[1].toUpperCase().replace(/^U(\d)$/,'U-$1'), aths=DB.athletes.filter(a=>a.approved&&a.ku===ku);
-    if(!aths.length) return `Tidak ada atlet di ${ku}.`;
-    return `${ku} (${aths.length} atlet):\n`+aths.map(a=>{const st=botAthleteStats(a);return `• ${a.name}: ${st.h} hadir, tunggakan ${fmtMoney(st.due)}`;}).join('\n');
-  }
-  const mode=l.startsWith('tagihan ')?'due':l.startsWith('wa ')?'wa':l.startsWith('rekap ')?'rec':l.startsWith('info ')?'rec':l.startsWith('profil ')?'rec':'auto';
-  const q=t.replace(/^(tagihan|wa|rekap|info|profil)\s+/i,'');
-  const hits=botFind(q);
-  if(!hits.length) return `Atlet "${q}" tidak ditemukan.`;
-  if(hits.length>1) return `Ditemukan ${hits.length} atlet:\n`+hits.slice(0,8).map(a=>`• ${a.name} (${a.ku})`).join('\n')+'\nKetik nama lebih lengkap.';
-  const a=hits[0], st=botAthleteStats(a);
-  if(mode==='wa'){
-    const ph=waNumber(a.parentPhone);
-    if(!ph) return `No. HP ortu ${a.name} tidak valid (${a.parentPhone||'-'}).`;
-    const msg=`Halo Bapak/Ibu ortu ${a.name} (${a.ku}), hadir ${st.h} sesi, progres ${st.ps.pct}%, sisa tagihan ${fmtMoney(st.due)} (${DB.settings.clubName}).`;
-    return `Link WA ${a.name}:\nhttps://wa.me/${ph}?text=${encodeURIComponent(msg)}`;
-  }
-  if(mode==='due') return `Tagihan ${a.name} (${a.ku}):\n• Lapangan belum: ${fmtMoney(st.fDue)}\n• Bulanan belum: ${fmtMoney(st.mDue)}\n• Total tunggakan: ${fmtMoney(st.due)}`;
-  return `${a.name} (${a.ku} · ${a.status})\n• Hadir: ${st.h} | Izin: ${st.iz} | Alpa: ${st.al}\n• Progres: ${st.ps.pct}% (${st.ps.scored}/${st.ps.total})\n• Tunggakan: ${fmtMoney(st.due)}\n• HP Ortu: ${a.parentPhone||'-'}`;
-}
-function botSubmit(e){
-  e.preventDefault(); if(!botCanUse()) return;
-  const inp=$('botInput'), text=inp.value.trim(); if(!text) return;
-  inp.value=''; BOT_LOG.push({who:'user',text},{who:'bot',text:botReply(text)}); botRefresh();
-}
-
-(async()=>{
-  if(!sb){ showScreen('loginScreen'); return; }
-  await loadPublicSettings(); applySettingsToUI();
-  const { data:{ session } } = await sb.auth.getSession();
-  if(session?.user){ if(await bootAfterAuth(session.user)) return; }
-  showScreen('loginScreen');
-})();
+function botAsk(q){ BOT_LOG.push({me:true,text:q},{me:false,html:botAnswer(q)}); botRender(); }
+function botSend(){ const i=$('botIn'), v=i.value.trim(); if(!v) return; i.value=''; botAsk(v); }
 </script>
 </body>
 </html>
