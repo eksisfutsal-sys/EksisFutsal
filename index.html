@@ -990,8 +990,14 @@ async function deleteAtlet(id){
   showLoading('Menghapus data...', 'Membersihkan akun dan riwayat');
   try {
     if (a.authUserId) {
-      try{ await callEdge({ action: 'delete_user', user_id: a.authUserId }); }
-      catch(e){ if(!/not found/i.test(e.message)) console.warn('Gagal hapus akun auth:', e.message); }
+      try {
+        await callEdge({ action: 'delete_user', user_id: a.authUserId });
+      } catch(e) {
+        if (!/not found/i.test(e.message)) {
+          hideLoading();
+          return alert('❌ Gagal menghapus akun login di Supabase Auth:\n' + e.message + '\n\nData atlet dibatalkan untuk dihapus.');
+        }
+      }
     }
     DB.athletes = DB.athletes.filter(x=>x.id!==id); 
     ['attendance','fieldPayments','monthlyPayments','progress'].forEach(k=>DB[k]=DB[k].filter(x=>x.athleteId!==id)); 
@@ -2221,122 +2227,136 @@ function botPeriod(q){
   return {m,y,text:`${MONTHS[m-1]} ${y}`};
 }
 const botHas=(q,re)=>re.test(q);
-const botLink=(page,label)=>ROLE_ACCESS[CURRENT_ROLE]?.includes(page)?`<div style="margin-top:6px"><a href="#" onclick="botGo('${page}');return false" style="color:#2563EB;font-weight:600">${label} →</a></div>`:'';
-function botGo(p){ if(ROLE_ACCESS[CURRENT_ROLE]?.includes(p)){ showPage(p); if(window.innerWidth<700) botToggle(false); } }
-const botRow=(a,b,bold)=>`<div style="display:flex;justify-content:space-between;gap:14px;${bold?'font-weight:700;border-top:1px solid #E2E8F0;margin-top:4px;padding-top:4px':''}"><span>${a}</span><span>${b}</span></div>`;
-const botDeny=()=>'Maaf, pertanyaan ini tidak tersedia untuk peran Anda.';
-
+const botLink=(page,label)=>ROLE_ACCESS[CURRENT_ROLE]?.includes(page)?`<div style="margin-top:6px"><a href="#" onclick="botGo('${page}');return false" style="color:#059669;font-weight:700;text-decoration:none">→ Buka ${label||PAGE_LABELS[page]}</a></div>`:'';
+function botGo(page){ showPage(page); botToggle(false); }
+function botCalcFinance(m,y){
+  const awal=getBkSaldoAwal(m,y), txs=getBkMonthEntries(m,y);
+  let masuk=0, keluar=0, auto=0, manual=0;
+  txs.forEach(t=>{ const a=+t.amount||0; if(t.type==='masuk'){ masuk+=a; if(t.isAuto) auto+=a; else manual+=a; } else keluar+=a; });
+  return {awal,masuk,keluar,akhir:awal+masuk-keluar,auto,manual,n:txs.length};
+}
+function botUnpaid(m,y,limit){
+  const map={}, add=(id,amt,jenis)=>{ if(!id) return; const r=map[id]||(map[id]={name:getAthlete(id)?.name||id,total:0,items:[]}); r.total+=amt; r.items.push(jenis); };
+  DB.monthlyPayments.forEach(p=>{ if(p.status==='belum'&&(m==null||(p.month==m&&p.year==y))) add(p.athleteId,+p.amount||0,`SPP ${MONTHS[p.month-1]} ${p.year}`); });
+  DB.fieldPayments.forEach(p=>{ if(p.status!=='belum') return; const s=getSchedule(p.scheduleId); if(m==null||(s&&s.month==m&&s.year==y)) add(p.athleteId,+p.amount||0,`Lapangan${s?` P${s.pertemuan} S${s.sessionNo}`:''}`); });
+  const list=Object.values(map).sort((a,b)=>b.total-a.total);
+  return {list:limit?list.slice(0,limit):list,count:list.length,sum:list.reduce((s,x)=>s+x.total,0)};
+}
 function botAnswer(raw){
-  const q=String(raw||'').toLowerCase().trim(); if(!q) return '';
-  const p=botPeriod(q), M=p.m, Y=p.y;
-  const approved=DB.athletes.filter(a=>a.approved), active=approved.filter(a=>a.status==='Aktif');
-  const today=todayLocal();
-  const schM=DB.schedules.filter(s=>+s.month===M&&+s.year===Y);
-
-  // ---- Keuangan ----
-  if(botHas(q,/pendapatan|pemasukan|omzet|uang masuk|income/)){
-    if(!botCan('fin')) return botDeny();
-    const tx=getBkMonthEntries(M,Y).filter(t=>t.type==='masuk'); let lap=0,bul=0,lain=0;
-    tx.forEach(t=>{ const a=Number(t.amount||0); if(String(t.id).startsWith('auto_fp_')) lap+=a; else if(String(t.id).startsWith('auto_mp_')) bul+=a; else lain+=a; });
-    return `<b>Pemasukan ${p.text}</b>${botRow('Iuran lapangan',fmtMoney(lap))}${botRow('Iuran bulanan',fmtMoney(bul))}${lain?botRow('Pemasukan lain',fmtMoney(lain)):''}${botRow('Total',fmtMoney(lap+bul+lain),1)}${botLink('pembayaran','Buka Pembayaran')}`;
+  const q=raw.toLowerCase().trim(), p=botPeriod(q), all=botHas(q,/semua|keseluruhan|total semua/);
+  if(/^(hai|halo|hi|hello|pagi|siang|sore|malam|assalam)/.test(q)) return 'Halo! Tanyakan ringkasan keuangan, tunggakan, atlet, kehadiran, atau jadwal.'+botHelpHint();
+  if(botHas(q,/bantuan|help|bisa apa|menu|contoh|pertanyaan/)) return botHelpText();
+  // Keuangan
+  if(botHas(q,/buku kas|saldo|pemasukan|pengeluaran|kas\b|keuangan|uang masuk|uang keluar/)){
+    if(!botCan('fin')) return 'Maaf, data keuangan hanya tersedia untuk Super Admin dan Admin Pembayaran.';
+    const f=botCalcFinance(p.m,p.y);
+    return `<b>📒 Ringkasan Buku Kas ${p.text}</b><br>• Saldo awal: <b>${fmtMoney(f.awal)}</b><br>• Pemasukan: <b>${fmtMoney(f.masuk)}</b><br>&nbsp;&nbsp;– Otomatis (SPP/Lapangan): ${fmtMoney(f.auto)}<br>&nbsp;&nbsp;– Manual: ${fmtMoney(f.manual)}<br>• Pengeluaran: <b>${fmtMoney(f.keluar)}</b><br>• <b>Saldo akhir: ${fmtMoney(f.akhir)}</b><br><span style="color:#64748B;font-size:11px">${f.n} transaksi tercatat</span>`+botLink('bukukas','Buku Kas');
   }
-  if(botHas(q,/pengeluaran|biaya|belanja|expense/)){
-    if(!botCan('fin')) return botDeny();
-    const tx=getBkMonthEntries(M,Y).filter(t=>t.type==='keluar'), tot=tx.reduce((s,t)=>s+Number(t.amount||0),0);
-    const top=tx.sort((a,b)=>b.amount-a.amount).slice(0,3).map(t=>botRow(esc(t.uraian||'-'),fmtMoney(t.amount))).join('');
-    return `<b>Pengeluaran ${p.text}</b>${botRow('Total',fmtMoney(tot),1)}${tx.length?`<div style="margin-top:6px;color:#64748B">Terbesar:</div>${top}`:'<div style="margin-top:4px">Belum ada pengeluaran tercatat.</div>'}${botLink('bukukas','Buka Buku Kas')}`;
+  // Tunggakan / belum bayar
+  if(botHas(q,/tunggak|belum bayar|nunggak|hutang|piutang|tagihan/)){
+    if(!botCan('fin')) return 'Maaf, data pembayaran hanya tersedia untuk Super Admin dan Admin Pembayaran.';
+    const u=botUnpaid(all?null:p.m,all?null:p.y,8), lbl=all?'semua periode':p.text;
+    if(!u.count) return `Tidak ada tunggakan untuk ${lbl}. 🎉`+botLink('pembayaran','Pembayaran');
+    return `<b>💰 Belum Bayar (${lbl})</b><br>${u.count} atlet · Total <b>${fmtMoney(u.sum)}</b><br>`+u.list.map(x=>`• ${esc(x.name)}: ${fmtMoney(x.total)} <span style="color:#64748B">(${x.items.length} item)</span>`).join('<br>')+(u.count>8?`<br><span style="color:#64748B">...dan ${u.count-8} atlet lainnya</span>`:'')+botLink('pembayaran','Pembayaran');
   }
-  if(botHas(q,/saldo|kas\b/)){
-    if(!botCan('fin')) return botDeny();
-    const aw=getBkSaldoAwal(M,Y), tx=getBkMonthEntries(M,Y); let ma=0,ke=0; tx.forEach(t=>{ if(t.type==='masuk') ma+=Number(t.amount||0); else ke+=Number(t.amount||0); });
-    return `<b>Buku Kas ${p.text}</b>${botRow('Saldo awal',fmtMoney(aw))}${botRow('Masuk',fmtMoney(ma))}${botRow('Keluar',fmtMoney(ke))}${botRow('Saldo akhir',fmtMoney(aw+ma-ke),1)}${botLink('bukukas','Buka Buku Kas')}`;
-  }
-  if(botHas(q,/belum bayar|belum lunas|tunggak|tagihan|nunggak/)){
-    if(!botCan('fin')) return botDeny();
-    const paid=new Set(DB.monthlyPayments.filter(x=>+x.month===M&&+x.year===Y&&x.status==='lunas').map(x=>x.athleteId));
-    const un=active.filter(a=>!paid.has(a.id));
-    const fp=DB.fieldPayments.filter(x=>x.status==='belum'&&schM.some(s=>s.id===x.scheduleId));
-    const fpSum=fp.reduce((s,x)=>s+Number(x.amount||0),0), names=un.slice(0,5).map(a=>esc(a.name)).join(', ');
-    return `<b>Tunggakan ${p.text}</b>${botRow('Iuran bulanan belum lunas',`${un.length} atlet`)}${botRow('Iuran lapangan belum lunas',`${fp.length} tagihan (${fmtMoney(fpSum)})`)}${un.length?`<div style="margin-top:6px;color:#64748B">Contoh: ${names}${un.length>5?`, dan ${un.length-5} lainnya`:''}</div>`:''}${botLink('pembayaran','Buka Pembayaran')}`;
-  }
-  // ---- Atlet ----
-  if(botHas(q,/belum (punya |ada )?akun|tanpa akun/)){
-    if(!botCan('ath')) return botDeny();
-    const na=approved.filter(a=>!a.authUserId);
-    return `<b>Atlet tanpa akun login</b>${botRow('Jumlah',`${na.length} atlet`)}${na.length?`<div style="margin-top:6px;color:#64748B">Contoh: ${na.slice(0,5).map(a=>esc(a.name)).join(', ')}${na.length>5?`, dan ${na.length-5} lainnya`:''}</div>`:''}${botLink('setting','Buka Setting')}`;
-  }
-  if(botHas(q,/atlet|siswa|anggota|murid|pemain/)&&!botHas(q,/hadir|absen|kehadiran/)){
-    if(!botCan('ath')) return botDeny();
+  // Atlet & pending
+  if(botHas(q,/atlet|siswa|pemain|pending|belum disetujui|approval/)){
+    if(!botCan('ath')) return 'Maaf, ringkasan database atlet hanya tersedia untuk Super Admin.';
+    if(botHas(q,/pending|belum disetujui|approval/)){
+      const pend=DB.athletes.filter(a=>!a.approved);
+      if(!pend.length) return 'Tidak ada atlet yang menunggu persetujuan.';
+      return `<b>⏳ Pending Approval (${pend.length})</b><br>`+pend.slice(0,10).map(a=>`• ${esc(a.name)} (${a.ku||'—'})`).join('<br>')+botLink('dashboard','Dashboard');
+    }
+    const app=DB.athletes.filter(a=>a.approved), act=app.filter(a=>a.status==='Aktif');
+    const byKU={}; act.forEach(a=>{ const k=a.ku||'Lainnya'; byKU[k]=(byKU[k]||0)+1; });
+    const kuTxt=Object.entries(byKU).sort().map(([k,v])=>`${k}: ${v}`).join(' · ');
     const pend=DB.athletes.filter(a=>!a.approved).length;
-    return `<b>Data atlet</b>${botRow('Aktif',`${active.length}`)}${botRow('Terdaftar (disetujui)',`${approved.length}`)}${pend?botRow('Menunggu persetujuan',`${pend}`):''}${botLink('database','Buka Database')}`;
+    return `<b>👥 Ringkasan Atlet</b><br>• Terdaftar (approved): <b>${app.length}</b><br>• Aktif: <b>${act.length}</b> · Off: ${app.length-act.length}<br>• Pending approval: <b>${pend}</b>${kuTxt?`<br>• Per KU (aktif): ${kuTxt}`:''}`+botLink('database','Database Atlet');
   }
+  // Kehadiran / presensi
+  if(botHas(q,/hadir|absen|presensi|izin|alpa|rajin/)){
+    if(!botCan('att')) return 'Maaf, data presensi tidak tersedia untuk peran Anda.';
+    const ss=DB.schedules.filter(s=>s.month==p.m&&s.year==p.y), ids=new Set(ss.map(s=>s.id));
+    if(!ss.length) return `Belum ada jadwal sesi di ${p.text}.`+botLink('presensi','Presensi');
+    const recs=DB.attendance.filter(a=>ids.has(a.scheduleId));
+    const h=recs.filter(a=>a.status==='hadir').length, iz=recs.filter(a=>a.status==='izin').length, al=recs.filter(a=>a.status==='alpa').length;
+    const rate=(h+iz+al)?Math.round(h/(h+iz+al)*100):0;
+    const perAth={}; recs.forEach(a=>{ if(a.status==='hadir') perAth[a.athleteId]=(perAth[a.athleteId]||0)+1; });
+    const top=Object.entries(perAth).sort((a,b)=>b[1]-a[1]).slice(0,5);
+    return `<b>✅ Presensi ${p.text}</b><br>${ss.length} sesi · Tingkat hadir <b>${rate}%</b><br>• Hadir: ${h} · Izin: ${iz} · Alpa: ${al}`+(top.length?`<br><b>Terajin:</b><br>`+top.map(([id,n])=>`• ${esc(getAthlete(id)?.name||id)}: ${n}×`).join('<br>'):'')+botLink('presensi','Presensi');
+  }
+  // Jadwal / agenda / event
+  if(botHas(q,/jadwal|latihan|agenda|event|besok|minggu|hari ini|berikutnya|selanjutnya/)){
+    if(!botCan('sch')) return 'Maaf, informasi jadwal tidak tersedia untuk peran Anda.';
+    const today=todayLocal();
+    const items=[...DB.schedules.filter(s=>s.date>=today).map(s=>({date:s.date,label:`Latihan P${s.pertemuan} S${s.sessionNo} (${s.startTime||'—'})`,loc:s.location})),
+      ...DB.events.filter(e=>e.date>=today||(e.endDate&&e.endDate>=today)).map(e=>({date:e.date,label:`Event: ${e.title}`,loc:e.location}))].sort((a,b)=>a.date.localeCompare(b.date)).slice(0,5);
+    if(!items.length) return 'Belum ada jadwal atau event mendatang.'+botLink('kalender','Kalender');
+    return `<b>📅 Agenda Terdekat</b><br>`+items.map(i=>`• <b>${fmtDate(i.date)}</b> — ${esc(i.label)}${i.loc?` <span style="color:#64748B">@ ${esc(i.loc)}</span>`:''}`).join('<br>')+botLink('kalender','Kalender');
+  }
+  // Pelatih
   if(botHas(q,/pelatih|coach/)){
-    if(!botCan('ath')) return botDeny();
-    return `<b>Pelatih</b>${botRow('Jumlah pelatih',`${DB.coaches.length}`)}${botLink('database','Buka Database')}`;
+    if(!botCan('ath')) return 'Maaf, data pelatih hanya tersedia untuk Super Admin.';
+    const act=DB.coaches.filter(c=>c.status==='Aktif').length;
+    return `<b>🎯 Pelatih</b><br>Total <b>${DB.coaches.length}</b> pelatih (${act} aktif).`+botLink('database','Database');
   }
-  // ---- Presensi ----
-  if(botHas(q,/hadir|absen|kehadiran|presensi/)){
-    if(!botCan('att')) return botDeny();
-    const ids=new Set(schM.map(s=>s.id)), att=DB.attendance.filter(a=>ids.has(a.scheduleId));
-    if(!att.length) return `Belum ada data presensi untuk ${p.text}.${botLink('presensi','Buka Presensi')}`;
-    const hd=att.filter(a=>a.status==='hadir').length, pct=Math.round(hd/att.length*100);
-    const filled=new Set(att.map(a=>a.scheduleId)).size;
-    const cnt={}; att.filter(a=>a.status&&a.status!=='hadir').forEach(a=>cnt[a.athleteId]=(cnt[a.athleteId]||0)+1);
-    const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([id,n])=>`${esc(getAthlete(id)?.name||'-')} (${n}x)`).join(', ');
-    return `<b>Kehadiran ${p.text}</b>${botRow('Sesi terjadwal',`${schM.length}`)}${botRow('Sesi sudah diisi',`${filled}`)}${botRow('Tingkat hadir',`${pct}% (${hd} dari ${att.length})`)}${top?`<div style="margin-top:6px;color:#64748B">Paling sering tidak hadir: ${top}</div>`:''}${botLink('presensi','Buka Presensi')}`;
-  }
-  // ---- Jadwal & agenda ----
-  if(botHas(q,/jumlah sesi|berapa sesi|total sesi|sesi latihan/)){
-    if(!botCan('sch')) return botDeny();
-    return `<b>Sesi ${p.text}</b>${botRow('Jumlah sesi',`${schM.length}`)}${botRow('Total semua jadwal',`${DB.schedules.length}`)}`;
-  }
-  if(botHas(q,/jadwal|latihan|sesi/)){
-    if(!botCan('sch')) return botDeny();
-    const nx=DB.schedules.filter(s=>s.date>=today).sort((a,b)=>String(a.date).localeCompare(String(b.date))||a.sessionNo-b.sessionNo).slice(0,3);
-    if(!nx.length) return 'Belum ada jadwal latihan mendatang.'+botLink('database','Buka Database');
-    return `<b>Jadwal latihan berikutnya</b>${nx.map(s=>`<div style="margin-top:4px">${fmtDate(s.date)} · ${s.startTime}-${s.endTime}<br><span style="color:#64748B">Pertemuan ${s.pertemuan} Sesi ${s.sessionNo} · ${esc(s.location||'-')}</span></div>`).join('')}${botLink('kalender','Buka Kalender')}`;
-  }
-  if(botHas(q,/agenda|event|acara|kalender|turnamen|pertandingan/)){
-    if(!botCan('sch')) return botDeny();
-    const ev=DB.events.filter(e=>e.date&&((e.endDate||e.date)>=today)).sort((a,b)=>String(a.date).localeCompare(String(b.date))).slice(0,4);
-    if(!ev.length) return 'Belum ada agenda mendatang.'+botLink('kalender','Buka Kalender');
-    return `<b>Agenda mendatang</b>${ev.map(e=>`<div style="margin-top:4px">${fmtDate(e.date)}${e.endDate&&e.endDate!==e.date?' – '+fmtDate(e.endDate):''}<br><span style="color:#64748B">${esc(e.title||'-')}${e.location?' · '+esc(e.location):''}</span></div>`).join('')}${botLink('kalender','Buka Kalender')}`;
-  }
-  return 'Maaf, saya belum mengerti pertanyaan itu. Coba salah satu tombol saran di bawah, atau tanya misalnya: <i>pendapatan bulan ini</i>, <i>siapa yang belum bayar</i>, <i>jadwal berikutnya</i>.';
+  return 'Saya belum mengerti pertanyaan itu.'+botHelpHint();
+}
+function botHelpHint(){ return '<br><span style="color:#64748B;font-size:11.5px">Ketik "bantuan" atau klik salah satu tombol di bawah.</span>'; }
+function botHelpText(){
+  const l=[];
+  if(botCan('fin')) l.push('• "saldo bulan ini" / "pemasukan Oktober 2026"','• "siapa belum bayar" / "tunggakan semua"');
+  if(botCan('ath')) l.push('• "jumlah atlet" / "atlet pending"');
+  if(botCan('att')) l.push('• "kehadiran bulan ini"');
+  if(botCan('sch')) l.push('• "jadwal terdekat"');
+  return '<b>Yang bisa saya bantu:</b><br>'+l.join('<br>');
 }
 function botChips(){
-  const c=[]; if(botCan('fin')) c.push('Pendapatan bulan ini','Siapa yang belum bayar','Saldo kas','Pengeluaran bulan ini');
-  if(botCan('sch')) c.push('Jadwal berikutnya','Agenda mendatang'); if(botCan('att')) c.push('Kehadiran bulan ini'); if(botCan('ath')) c.push('Jumlah atlet aktif','Atlet belum punya akun');
+  const c=[];
+  if(botCan('fin')) c.push(['💰 Belum bayar','siapa belum bayar'],['📒 Saldo bulan ini','saldo bulan ini']);
+  if(botCan('ath')) c.push(['👥 Jumlah atlet','jumlah atlet'],['⏳ Pending','atlet pending']);
+  if(botCan('att')) c.push(['✅ Kehadiran','kehadiran bulan ini']);
+  if(botCan('sch')) c.push(['📅 Jadwal terdekat','jadwal terdekat']);
   return c;
 }
-function botRender(){
-  const box=$('botMsgs'); if(!box) return;
-  box.innerHTML=BOT_LOG.map(m=>m.me?`<div class="bot-me">${esc(m.t)}</div>`:`<div class="bot-ai">${m.t}</div>`).join('')||`<div class="bot-ai">Halo! Tanyakan data aplikasi, misalnya <i>pendapatan bulan ini</i> atau <i>jadwal berikutnya</i>. Bisa juga tambah nama bulan, mis. <i>pendapatan November</i>.</div>`;
-  $('botChips').innerHTML=botChips().map(c=>`<button type="button" class="bot-chip" onclick="botAsk(this.textContent)">${c}</button>`).join('');
-  box.scrollTop=box.scrollHeight;
+function botMount(){
+  if($('botFab')) return;
+  const st=document.createElement('style');
+  st.textContent=`#botFab{position:fixed;right:18px;bottom:18px;z-index:900;background:#10B981;color:#fff;border-radius:999px;padding:11px 16px;font-weight:700;font-size:13px;box-shadow:0 6px 18px rgba(15,23,42,.22);display:none;align-items:center;gap:6px;transition:.15s}#botFab:hover{background:#059669;transform:translateY(-1px)}
+  #botPanel{position:fixed;right:18px;bottom:72px;z-index:901;width:340px;max-width:calc(100vw - 24px);height:460px;max-height:calc(100vh - 100px);background:#fff;border:1px solid #E2E8F0;border-radius:14px;box-shadow:0 16px 40px rgba(15,23,42,.22);display:none;flex-direction:column;overflow:hidden}
+  #botPanel.open{display:flex}#botHead{background:#0F172A;color:#fff;padding:11px 14px;display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:13.5px}
+  #botHead button{color:#CBD5E1;font-size:18px;line-height:1}#botMsgs{flex:1;overflow-y:auto;padding:12px;background:#F8FAFC;display:flex;flex-direction:column;gap:8px;font-size:12.5px}
+  .bm{padding:8px 11px;border-radius:11px;max-width:90%;line-height:1.45;word-wrap:break-word}.bm-u{background:#10B981;color:#fff;align-self:flex-end;border-bottom-right-radius:3px}.bm-b{background:#fff;border:1px solid #E2E8F0;color:#0F172A;align-self:flex-start;border-bottom-left-radius:3px}
+  #botChips{padding:7px 10px;border-top:1px solid #E2E8F0;display:flex;gap:5px;flex-wrap:wrap;background:#fff}#botChips button{font-size:11px;padding:4px 9px;border-radius:999px;border:1px solid #CBD5E1;background:#F8FAFC;color:#0F172A;font-weight:600}#botChips button:hover{background:#D1FAE5;border-color:#10B981}
+  #botForm{display:flex;gap:6px;padding:8px 10px;border-top:1px solid #E2E8F0;background:#fff}#botForm input{flex:1;border:1.5px solid #E2E8F0;border-radius:8px;padding:7px 10px;font-size:12.5px}#botForm input:focus{outline:none;border-color:#10B981}#botForm button{background:#10B981;color:#fff;padding:7px 12px;border-radius:8px;font-weight:700;font-size:12.5px}
+  @media print{#botFab,#botPanel{display:none!important}}`;
+  document.head.appendChild(st);
+  document.body.insertAdjacentHTML('beforeend',`<button id="botFab" class="no-print" onclick="botToggle()" aria-label="Asisten">💬 Asisten</button>
+    <div id="botPanel" class="no-print"><div id="botHead"><span>💬 Asisten Data</span><button onclick="botToggle(false)" aria-label="Tutup">×</button></div>
+    <div id="botMsgs"></div><div id="botChips"></div>
+    <form id="botForm" onsubmit="botSend();return false"><input id="botIn" placeholder="Tulis pertanyaan..." autocomplete="off"><button type="submit">Kirim</button></form></div>`);
 }
-function botAsk(txt){
-  const t=String(txt||'').trim().slice(0,200); if(!t) return;
-  let a; try{ a=botAnswer(t); }catch(e){ a='Maaf, terjadi kesalahan saat menghitung jawaban.'; }
-  BOT_LOG.push({me:true,t},{me:false,t:a}); if(BOT_LOG.length>40) BOT_LOG=BOT_LOG.slice(-40);
-  const inp=$('botInput'); if(inp) inp.value=''; botRender();
-}
-function botToggle(v){ BOT_OPEN=typeof v==='boolean'?v:!BOT_OPEN; const p=$('botPanel'); if(p) p.style.display=BOT_OPEN?'flex':'none'; if(BOT_OPEN){ botRender(); setTimeout(()=>$('botInput')?.focus(),50); } }
-function botReset(){ BOT_LOG=[]; BOT_OPEN=false; botRefresh(); }
 function botRefresh(){
-  let fab=$('botFab');
-  if(!fab){
-    const st=document.createElement('style');
-    st.textContent='#botFab{position:fixed;right:18px;bottom:18px;width:52px;height:52px;border-radius:50%;border:none;background:#0F172A;color:#fff;font-size:24px;cursor:pointer;z-index:800;box-shadow:0 4px 14px rgba(15,23,42,.3)}#botPanel{position:fixed;right:18px;bottom:80px;width:340px;max-width:calc(100vw - 24px);height:480px;max-height:calc(100vh - 110px);background:#fff;border:1px solid #E2E8F0;border-radius:14px;box-shadow:0 10px 30px rgba(15,23,42,.2);z-index:800;display:none;flex-direction:column;overflow:hidden;font-size:13px}#botPanel .bot-h{padding:11px 14px;border-bottom:1px solid #E2E8F0;display:flex;justify-content:space-between;align-items:center;font-weight:800}#botMsgs{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:9px}.bot-me{align-self:flex-end;background:#0F172A;color:#fff;padding:8px 12px;border-radius:12px;max-width:80%;word-break:break-word}.bot-ai{align-self:flex-start;background:#F1F5F9;padding:9px 12px;border-radius:12px;max-width:92%;line-height:1.5}#botChips{padding:0 12px 8px;display:flex;flex-wrap:wrap;gap:6px;max-height:84px;overflow-y:auto}.bot-chip{border:1px solid #CBD5E1;background:#fff;border-radius:999px;padding:4px 10px;font-size:11.5px;cursor:pointer;font-family:inherit}.bot-chip:hover{background:#F1F5F9}#botForm{display:flex;gap:8px;padding:10px 12px;border-top:1px solid #E2E8F0}#botInput{flex:1;padding:8px 10px;border:1.5px solid #E2E8F0;border-radius:8px;font-size:13px;font-family:inherit}@media print{#botFab,#botPanel{display:none!important}}';
-    document.head.appendChild(st);
-    fab=document.createElement('button'); fab.id='botFab'; fab.type='button'; fab.title='Asisten'; fab.setAttribute('aria-label','Buka asisten'); fab.textContent='💬'; fab.onclick=()=>botToggle();
-    const pn=document.createElement('div'); pn.id='botPanel';
-    pn.innerHTML='<div class="bot-h"><span>🤖 Asisten FutsalApp</span><button type="button" class="btn btn-outline btn-xs" onclick="botToggle(false)" aria-label="Tutup">✕</button></div><div id="botMsgs"></div><div id="botChips"></div><form id="botForm" onsubmit="botAsk($(\'botInput\').value);return false"><input id="botInput" type="text" maxlength="200" placeholder="Tanya sesuatu..." autocomplete="off"><button class="btn btn-primary btn-sm" type="submit">Kirim</button></form>';
-    document.body.appendChild(fab); document.body.appendChild(pn);
-  }
-  const on=!!CURRENT_USER&&CURRENT_ROLE&&CURRENT_ROLE!=='athlete'&&$('app').classList.contains('active');
-  fab.style.display=on?'block':'none'; if(!on){ const p=$('botPanel'); if(p) p.style.display='none'; BOT_OPEN=false; } else botRender();
+  botMount();
+  const show=!!CURRENT_USER && CURRENT_ROLE!=='athlete' && $('app').classList.contains('active');
+  $('botFab').style.display=show?'flex':'none';
+  if(!show){ BOT_OPEN=false; $('botPanel').classList.remove('open'); return; }
+  $('botChips').innerHTML=botChips().map(([l,q])=>`<button type="button" onclick="botAsk('${q}')">${l}</button>`).join('');
+  if(!BOT_LOG.length) BOT_LOG.push({me:false,html:`Halo, <b>${esc(CURRENT_USER.name||'Admin')}</b>! Saya bisa merangkum data sesuai akses Anda.${botHelpHint()}`});
+  botRender();
 }
+function botRender(){
+  const m=$('botMsgs'); if(!m) return;
+  m.innerHTML=BOT_LOG.map(x=>`<div class="bm ${x.me?'bm-u':'bm-b'}">${x.me?esc(x.text):x.html}</div>`).join('');
+  m.scrollTop=m.scrollHeight;
+}
+function botToggle(force){
+  BOT_OPEN=force===undefined?!BOT_OPEN:force;
+  $('botPanel').classList.toggle('open',BOT_OPEN);
+  if(BOT_OPEN){ botRender(); setTimeout(()=>$('botIn')?.focus(),50); }
+}
+function botAsk(q){ BOT_LOG.push({me:true,text:q},{me:false,html:botAnswer(q)}); botRender(); }
+function botSend(){ const i=$('botIn'), v=i.value.trim(); if(!v) return; i.value=''; botAsk(v); }
 </script>
 </body>
 </html>
