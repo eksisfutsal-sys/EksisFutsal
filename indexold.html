@@ -392,10 +392,10 @@ td{padding:9px 11px;border-bottom:1px solid #F1F5F9;vertical-align:middle}tr:las
 
 <script>
 const $=id=>document.getElementById(id), MONTHS=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'], MS=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Ags','Sep','Okt','Nov','Des'];
-let ROLE_ACCESS={superadmin:['dashboard','kalender','database','presensi','progres','pembayaran','bukukas','akunsiswa','setting'],coach:['kalender','progres'],fieldadmin:['kalender','presensi'],payadmin:['kalender','pembayaran','bukukas'],athlete:['kalender','akunsiswa']};
+let ROLE_ACCESS={superadmin:['dashboard','kalender','database','presensi','progres','pembayaran','bukukas','akunsiswa','setting'],coach:['absenpelatih','kalender','progres'],fieldadmin:['kalender','presensi'],payadmin:['kalender','pembayaran','bukukas'],athlete:['kalender','akunsiswa']};
 const ROLE_LABELS={superadmin:'Super Admin',coach:'Pelatih',fieldadmin:'Admin Lapangan',payadmin:'Admin Pembayaran',athlete:'Atlet'};
-const PAGE_LABELS={dashboard:'Dashboard',kalender:'Kalender Program',database:'Database',presensi:'Presensi',progres:'Progres Latihan',pembayaran:'Pembayaran',bukukas:'Buku Kas',akunsiswa:'Akun Siswa',setting:'Setting'};
-const PAGE_ICONS={dashboard:'🏠',kalender:'📅',database:'👥',presensi:'✅',progres:'📈',pembayaran:'💰',bukukas:'📒',akunsiswa:'🎓',setting:'⚙️'};
+const PAGE_LABELS={dashboard:'Dashboard',kalender:'Kalender Program',database:'Database',presensi:'Presensi',progres:'Progres Latihan',pembayaran:'Pembayaran',bukukas:'Buku Kas',akunsiswa:'Akun Siswa',setting:'Setting',absenpelatih:'Kehadiran Saya'};
+const PAGE_ICONS={dashboard:'🏠',kalender:'📅',database:'👥',presensi:'✅',progres:'📈',pembayaran:'💰',bukukas:'📒',akunsiswa:'🎓',setting:'⚙️',absenpelatih:'📸'};
 const EMAIL_DOMAIN='@futsalclub.local';
 
 function showLoading(txt='Memuat data...',sub='Mohon tunggu sebentar'){
@@ -435,7 +435,7 @@ let sb=null, REAL_ROLE=null, SNAP={}, ITEM_BY_NAME={}, ITEM_BY_ID={};
 try{ sb=supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY); }catch(e){ console.error('Supabase init',e); }
 const emptyDB=()=>({
   admins:{},athletes:[],coaches:[],schedules:[],events:[],attendance:[],progress:[],
-  fieldPayments:[],monthlyPayments:[],cashEntries:[],
+  fieldPayments:[],monthlyPayments:[],cashEntries:[],coachAttendance:[],honorPayees:[],honorPayments:[],
   settings:{
     fieldPayment:10000,monthlyPayment:150000,cutoffDate:21,locations:[],defaultLocation:'',
     clubName:'FutsalClub App',clubAddress:'',clubPhone:'',clubEmail:'',clubLogo:'',loginHero:'',waTemplate:'',
@@ -473,8 +473,19 @@ const SYNC=[
    from:r=>({id:r.id,date:r.date,uraian:r.uraian||'',type:r.type||'masuk',amount:Number(r.amount)||0,ket:r.ket||'Manual'})},
   {t:'progress',key:'progress',roles:['superadmin','coach'],conflict:'athlete_id,item_id,month,year',ord:['id'],
    row:p=>{ const iid=ITEM_BY_NAME[p.item]; return iid?{id:p.id,athlete_id:p.athleteId,item_id:iid,month:parseInt(p.month),year:parseInt(p.year)||2026,score:p.score||'Belum Dinilai',note:p.note||''}:null; },
-   from:r=>({id:r.id,athleteId:r.athlete_id,item:ITEM_BY_ID[r.item_id]||'',month:r.month,year:r.year,score:r.score,note:r.note||'',updatedAt:r.updated_at})}
+   from:r=>({id:r.id,athleteId:r.athlete_id,item:ITEM_BY_ID[r.item_id]||'',month:r.month,year:r.year,score:r.score,note:r.note||'',updatedAt:r.updated_at})},
+  {t:'coach_attendance',key:'coachAttendance',roles:['superadmin','fieldadmin','coach'],optional:true,conflict:'coach_id,schedule_id',ord:['checked_at','id'],
+   row:a=>({id:a.id,coach_id:a.coachId,schedule_id:a.scheduleId,status:a.status||'hadir',photo_path:a.photoPath||null,note:a.note||null,source:a.source||'admin'}),
+   from:r=>({id:r.id,coachId:r.coach_id,scheduleId:r.schedule_id,status:r.status,photoPath:r.photo_path||null,note:r.note||'',source:r.source,checkedAt:r.checked_at})},
+  {t:'honor_payees',key:'honorPayees',roles:['superadmin','payadmin'],optional:true,conflict:'id',ord:['created_at','id'],
+   row:p=>({id:p.id,kind:p.kind||'pelatih',coach_id:p.coachId||null,name:p.name,position:p.position||null,pay_type:p.payType||'per_sesi',rate:parseInt(p.rate)||0,status:p.status||'Aktif',start_ym:p.startYm||null,note:p.note||null}),
+   from:r=>({id:r.id,kind:r.kind,coachId:r.coach_id||null,name:r.name,position:r.position||'',payType:r.pay_type,rate:Number(r.rate)||0,status:r.status,startYm:r.start_ym||null,note:r.note||''})},
+  {t:'honor_payments',key:'honorPayments',roles:['superadmin','payadmin'],optional:true,conflict:'payee_id,month,year',ord:['id'],
+   row:p=>({id:p.id,payee_id:p.payeeId,month:parseInt(p.month),year:parseInt(p.year),sessions:parseInt(p.sessions)||0,base:parseInt(p.base)||0,bonus:parseInt(p.bonus)||0,deduction:parseInt(p.deduction)||0,total:parseInt(p.total)||0,status:p.status||'belum',paid_at:p.paidAt||null,note:p.note||null}),
+   from:r=>({id:r.id,payeeId:r.payee_id,month:r.month,year:r.year,sessions:r.sessions,base:Number(r.base)||0,bonus:Number(r.bonus)||0,deduction:Number(r.deduction)||0,total:Number(r.total)||0,status:r.status,paidAt:r.paid_at,note:r.note||''})}
 ];
+let OPT_MISSING=[];
+const fetchOpt=s=>fetchAll(s.t,s.ord).catch(e=>{ console.warn('Tabel opsional belum tersedia:',s.t,e.message); OPT_MISSING.push(s.t); return []; });
 
 async function fetchAll(t,orders=[]){
   let out=[],from=0,step=1000;
@@ -492,11 +503,12 @@ function takeSnapshot(){
 }
 
 async function loadAll(){
+  OPT_MISSING=[];
   try{
     const tasks=[
       fetchAll('curriculum_categories',['sort_order','name']),
       fetchAll('curriculum_items',['sort_order','name']),
-      ...SYNC.map(s=>fetchAll(s.t,s.ord)),
+      ...SYNC.map(s=>s.optional?fetchOpt(s):fetchAll(s.t,s.ord)),
       fetchAll('locations',['name']),
       sb.from('settings').select('*').eq('id',1).maybeSingle()
     ];
@@ -539,6 +551,7 @@ async function loadPermissions(){
         if(row.menus && Array.isArray(row.menus)) ROLE_ACCESS[row.role] = row.menus;
       });
     }
+    if(!ROLE_ACCESS.coach.includes('absenpelatih')) ROLE_ACCESS.coach=['absenpelatih',...ROLE_ACCESS.coach];
   }catch(e){ console.error('loadPermissions:', e); }
 }
 
@@ -652,7 +665,7 @@ async function doLogin(){
 }
 // === INGAT POSISI TERAKHIR (tahan refresh) ===
 let NAV_UID=null;
-const NAV_ENUM={DB_TAB:['atlet','pelatih','jadwal'],PRES_TAB:['isi','rekap','peratlet'],PAY_TAB:['lapangan','bulanan','rekap'],SET_TAB:['nominal','bukukas','lokasi','kurikulum','profil','login','wa','user','log']};
+const NAV_ENUM={DB_TAB:['atlet','pelatih','jadwal'],PRES_TAB:['isi','rekap','peratlet','pelatih'],PAY_TAB:['lapangan','bulanan','rekap','honor'],SET_TAB:['nominal','bukukas','lokasi','kurikulum','profil','login','wa','user','log']};
 const navKey=()=>NAV_UID?'futsal_nav_'+NAV_UID:null;
 function navSnapshot(){ return {page:ACTIVE_PAGE,DB_TAB,JADWAL_MONTH,JADWAL_YEAR,PRES_TAB,PRES_MONTH,PRES_YEAR,PRES_PERTEMUAN,PRES_SESSION_ID,PRES_ATHLETE_ID,PROG_ATHLETE_ID,PROG_MONTH,PAY_TAB,PAY_MONTH,BK_MONTH,BK_YEAR,SET_TAB,CAL_MONTH,CAL_YEAR}; }
 function saveNav(){
@@ -744,7 +757,7 @@ function showPage(name){
   el.classList.add('active'); document.querySelector(`.nav-item[data-page="${name}"]`)?.classList.add('active'); document.querySelector(`.sheet-tab[data-page="${name}"]`)?.classList.add('active');
   $('pageLabel').textContent=PAGE_LABELS[name]||name; renderPage(name); saveNav();
 }
-const renderers={dashboard:renderDashboard,kalender:renderKalender,database:renderDatabase,presensi:renderPresensi,progres:renderProgres,pembayaran:renderPembayaran,bukukas:renderBukuKas,akunsiswa:renderAkunSiswa,setting:renderSetting};
+const renderers={dashboard:renderDashboard,kalender:renderKalender,database:renderDatabase,presensi:renderPresensi,progres:renderProgres,pembayaran:renderPembayaran,bukukas:renderBukuKas,akunsiswa:renderAkunSiswa,setting:renderSetting,absenpelatih:renderAbsenPelatih};
 function renderPage(n){ try{ renderers[n]?.(); }catch(e){ console.error('[renderPage]',n,e); } }
 
 const openModal=id=>$(id).classList.add('active'), closeModal=id=>$(id).classList.remove('active');
@@ -1098,6 +1111,7 @@ async function deletePelatih(id){
     hideLoading();
     STAFF_LIST=null;
   }
+  removeCoachPhotos(DB.coachAttendance.filter(x=>x.coachId===id).map(x=>x.photoPath)); DB.coachAttendance=DB.coachAttendance.filter(x=>x.coachId!==id); DB.honorPayees.forEach(p=>{ if(p.coachId===id) p.coachId=null; });
   DB.coaches=DB.coaches.filter(x=>x.id!==id); saveDB(); renderDatabase();
 }
 
@@ -1136,7 +1150,7 @@ function saveJadwalForm(id){
   if(id) Object.assign(getSchedule(id),d); else DB.schedules.push({...d,id:uid()});
   saveDB(); closeModal('modal-form'); renderDatabase();
 }
-async function deleteJadwal(id){ const s=getSchedule(id); if(!s||!await askConfirm(`Hapus Pertemuan ${s.pertemuan} Sesi ${s.sessionNo} (${fmtDate(s.date)})?`)) return; DB.schedules=DB.schedules.filter(x=>x.id!==id); DB.attendance=DB.attendance.filter(x=>x.scheduleId!==id); DB.fieldPayments=DB.fieldPayments.filter(x=>x.scheduleId!==id); saveDB(); renderDatabase(); }
+async function deleteJadwal(id){ const s=getSchedule(id); if(!s||!await askConfirm(`Hapus Pertemuan ${s.pertemuan} Sesi ${s.sessionNo} (${fmtDate(s.date)})?`)) return; DB.schedules=DB.schedules.filter(x=>x.id!==id); DB.attendance=DB.attendance.filter(x=>x.scheduleId!==id); DB.fieldPayments=DB.fieldPayments.filter(x=>x.scheduleId!==id); removeCoachPhotos(DB.coachAttendance.filter(x=>x.scheduleId===id).map(x=>x.photoPath)); DB.coachAttendance=DB.coachAttendance.filter(x=>x.scheduleId!==id); saveDB(); renderDatabase(); }
 
 // PRESENSI
 const setPresTab=t=>{ PRES_TAB=t; renderPresensi(); }, setPresMonth=m=>{ PRES_MONTH=m; PRES_PERTEMUAN=PRES_SESSION_ID=''; renderPresensi(); };
@@ -1146,8 +1160,8 @@ const setPresFilter=(f,v)=>{ PRES_FILTER[f]=v; renderPresensi(); }, setPresSort=
 const setRekapFilter=(f,v)=>{ REKAP_FILTER[f]=v; renderPresensi(); }, setRekapSort=f=>{ REKAP_SORT={key:f,dir:REKAP_SORT.key===f&&REKAP_SORT.dir==='asc'?'desc':'asc'}; renderPresensi(); };
 const ind=(o,f)=>o.key===f?(o.dir==='asc'?' ▲':' ▼'):'';
 function renderPresensi(){
-  const tabs=[['isi','✍️ Isi Presensi'],['rekap','📊 Rekap'],['peratlet','👤 Per Atlet']].map(([k,l])=>`<div class="tab ${PRES_TAB===k?'active':''}" onclick="setPresTab('${k}')">${l}</div>`).join('');
-  $('page-presensi').innerHTML=`<div class="tabs no-print">${tabs}</div>`+(PRES_TAB==='isi'?renderPresensiIsi():PRES_TAB==='rekap'?renderPresensiRekap():renderPresensiPerAtlet());
+  const tabs=[['isi','✍️ Isi Presensi'],['rekap','📊 Rekap'],['peratlet','👤 Per Atlet'],['pelatih','🎯 Pelatih']].map(([k,l])=>`<div class="tab ${PRES_TAB===k?'active':''}" onclick="setPresTab('${k}')">${l}</div>`).join('');
+  $('page-presensi').innerHTML=`<div class="tabs no-print">${tabs}</div>`+(PRES_TAB==='isi'?renderPresensiIsi():PRES_TAB==='rekap'?renderPresensiRekap():PRES_TAB==='pelatih'?renderPresensiPelatih():renderPresensiPerAtlet());
 }
 function renderPresensiIsi(){
   // Hanya bulan yang sudah dijadwalkan di Database > Jadwal
@@ -1257,8 +1271,8 @@ function ensureMonthlyPayments(){
 }
 function renderPembayaran(){
   ensureMonthlyPayments();
-  const tabs=[['lapangan','💰 Lapangan'],['bulanan','📅 Bulanan'],['rekap','📊 Rekap']].map(([k,l])=>`<div class="tab ${PAY_TAB===k?'active':''}" onclick="setPayTab('${k}')">${l}</div>`).join('');
-  $('page-pembayaran').innerHTML=`<div class="tabs no-print">${tabs}</div>`+(PAY_TAB==='lapangan'?renderPayLapangan():PAY_TAB==='bulanan'?renderPayBulanan():renderPayRekap());
+  const tabs=[['lapangan','💰 Lapangan'],['bulanan','📅 Bulanan'],['rekap','📊 Rekap'],['honor','💼 Honor']].map(([k,l])=>`<div class="tab ${PAY_TAB===k?'active':''}" onclick="setPayTab('${k}')">${l}</div>`).join('');
+  $('page-pembayaran').innerHTML=`<div class="tabs no-print">${tabs}</div>`+(PAY_TAB==='lapangan'?renderPayLapangan():PAY_TAB==='bulanan'?renderPayBulanan():PAY_TAB==='honor'?renderPayHonor():renderPayRekap());
 }
 function renderPayLapangan(){
   const sessions=DB.schedules.filter(s=>String(s.month)===String(PAY_MONTH)&&s.year==2026).sort((a,b)=>a.pertemuan-b.pertemuan||a.sessionNo-b.sessionNo);
@@ -1325,6 +1339,16 @@ function getBukuKasAutoEntries(){
       type:'masuk', amount:Number(p.amount)||0, ket:'Auto', isAuto:true
     });
   });
+  (DB.honorPayments||[]).forEach(p=>{
+    if(p.status!=='lunas') return;
+    const py=(DB.honorPayees||[]).find(x=>x.id===p.payeeId);
+    const dt=p.paidAt?String(p.paidAt).slice(0,10):`${p.year}-${String(p.month||1).padStart(2,'0')}-01`;
+    list.push({
+      id:'auto_hn_'+p.id, date:dt,
+      uraian:`Honor ${py?.position||payeeKind[py?.kind]||''} ${py?.name||'Penerima'} ${monthName(+p.month)} ${p.year}`.replace(/\s+/g,' ').trim(),
+      type:'keluar', amount:Number(p.total)||0, ket:'Auto', isAuto:true
+    });
+  });
   return list;
 }
 
@@ -1380,7 +1404,7 @@ function renderBukuKas(){
         <td class="center">${fmtDate(t.date)}</td>
         <td>${esc(t.uraian)}</td>
         <td class="num">${masuk?masuk.toLocaleString('id-ID'):'0'}</td>
-        <td class="num">0</td>
+        <td class="num">${keluar?keluar.toLocaleString('id-ID'):'0'}</td>
         <td class="saldo-cell">${fmtMoney(running)}</td>
         <td class="center"><span class="bk-pill-ket bk-k-auto">Auto</span></td>
         <td class="center col-aksi no-print" style="color:var(--mut);font-size:10.5px">Terkunci</td>
@@ -2166,7 +2190,7 @@ async function printPage(){
   $('printFooterRight').textContent = 'FutsalClub App';
   const sub =
     ACTIVE_PAGE==='presensi'   ? ` · Periode: ${monthName(+PRES_MONTH)} ${PRES_YEAR}` :
-    ACTIVE_PAGE==='pembayaran' ? ` · Periode: ${monthName(+PAY_MONTH)} 2026` :
+    ACTIVE_PAGE==='pembayaran' ? (PAY_TAB==='honor' ? ` · Periode: ${monthName(+HONOR_MONTH)} ${HONOR_YEAR}` : ` · Periode: ${monthName(+PAY_MONTH)} 2026`) :
     ACTIVE_PAGE==='bukukas'    ? ` · Periode: ${monthName(+BK_MONTH)} ${BK_YEAR}` :
     ACTIVE_PAGE==='kalender'   ? ` · Periode: ${monthName(+CAL_MONTH)} ${CAL_YEAR}` :
     (ACTIVE_PAGE==='database' && DB_TAB==='jadwal') ? ` · Periode: ${jadwalPeriodText()}` : '';
@@ -2231,6 +2255,266 @@ document.addEventListener('DOMContentLoaded',async()=>{
   let session=null; try{ session=(await sb.auth.getSession()).data?.session; }catch(e){ console.error(e); }
   if(session) await bootAfterAuth(session.user); else { hideLoading(); $('loginScreen').style.display='grid'; }
 });
+
+
+// ================= KEHADIRAN PELATIH, FOTO, DAN HONOR =================
+let HONOR_MONTH=String(new Date().getMonth()+1), HONOR_YEAR=String(new Date().getFullYear()), ABS_PHOTO=null;
+const payeeKind={pelatih:'Pelatih',manajemen:'Manajemen'};
+const todayWIB=()=>new Date(Date.now()+7*3600*1000).toISOString().slice(0,10);
+const jamWIB=iso=>{ if(!iso) return '-'; try{ return new Date(iso).toLocaleTimeString('id-ID',{timeZone:'Asia/Jakarta',hour:'2-digit',minute:'2-digit'}).replace('.',':'); }catch(e){ return '-'; } };
+const myCoach=()=>(CURRENT_USER&&REAL_ROLE==='coach'&&CURRENT_ROLE==='coach')?(DB.coaches.find(c=>c.authUserId===CURRENT_USER.id)||null):null;
+const getCoachAtt=(coachId,schId)=>DB.coachAttendance.find(a=>a.coachId===coachId&&a.scheduleId===schId);
+const optWarn=(...tabs)=>OPT_MISSING.some(t=>tabs.includes(t))?'<div class="card"><div class="card-body"><div class="notice" style="margin:0">⚠️ Fitur ini belum aktif di database. Jalankan file SQL <b>tambah-fitur-pelatih.sql</b> di Supabase (SQL Editor), lalu muat ulang halaman.</div></div></div>':'';
+const attPill=st=>st==='hadir'?'<span class="pill pill-green">Hadir</span>':st==='izin'?'<span class="pill pill-yellow">Izin</span>':st==='alpa'?'<span class="pill pill-red">Alpa</span>':'<span class="pill pill-gray">-</span>';
+
+function compressImage(file,maxPx=1000,q=.72){
+  return new Promise((res,rej)=>{
+    const url=URL.createObjectURL(file), img=new Image();
+    img.onload=()=>{ try{
+      const sc=Math.min(1,maxPx/Math.max(img.naturalWidth,img.naturalHeight)), w=Math.max(1,Math.round(img.naturalWidth*sc)), h=Math.max(1,Math.round(img.naturalHeight*sc));
+      const cv=document.createElement('canvas'); cv.width=w; cv.height=h; cv.getContext('2d').drawImage(img,0,0,w,h);
+      URL.revokeObjectURL(url);
+      cv.toBlob(b=>b?res(b):rej(new Error('Gagal mengompres foto')),'image/jpeg',q);
+    }catch(e){ URL.revokeObjectURL(url); rej(e); } };
+    img.onerror=()=>{ URL.revokeObjectURL(url); rej(new Error('Format foto tidak didukung')); };
+    img.src=url;
+  });
+}
+async function removeCoachPhotos(paths){
+  const p=(paths||[]).filter(Boolean); if(!p.length||!sb) return;
+  try{ await sb.storage.from('coach-photos').remove(p); }catch(e){ console.warn('remove foto',e); }
+}
+async function viewCoachPhoto(recId){
+  const r=DB.coachAttendance.find(x=>x.id===recId);
+  if(!r||!r.photoPath) return alert('Tidak ada foto untuk kehadiran ini.');
+  showLoading('Memuat foto...','Mohon tunggu');
+  try{
+    const s=await sb.storage.from('coach-photos').createSignedUrl(r.photoPath,120);
+    if(s.error) throw s.error;
+    hideLoading();
+    const c=getCoach(r.coachId), ses=getSchedule(r.scheduleId);
+    showFormModal('Foto Kehadiran',`<div style="font-size:12px;color:var(--mut);margin-bottom:8px">${esc(c?.name||'-')}${ses?` · P${ses.pertemuan} S${ses.sessionNo} · ${fmtDate(ses.date)}`:''} · Dicatat ${jamWIB(r.checkedAt)} WIB</div><img src="${esc(s.data.signedUrl)}" alt="Foto kehadiran pelatih" style="width:100%;border-radius:10px;border:1px solid var(--bdr)">`,`<button class="btn btn-outline btn-sm" onclick="closeModal('modal-form')">Tutup</button>`);
+  }catch(e){ hideLoading(); alert('❌ Gagal memuat foto:\n'+(e.message||e)); }
+}
+
+// ---------- Halaman pelatih: Kehadiran Saya ----------
+function renderAbsenPelatih(){
+  const el=$('page-absenpelatih'); if(!el) return;
+  const w=optWarn('coach_attendance'); if(w){ el.innerHTML=w; return; }
+  const c=myCoach();
+  if(!c){ el.innerHTML=`<div class="card"><div class="card-body"><div class="empty"><div class="em">🔒</div><div>${REAL_ROLE==='coach'?'Akun Anda belum tertaut ke data pelatih.<br>Hubungi admin untuk menautkannya.':'Menu ini khusus untuk akun pelatih.'}</div></div></div></div>`; return; }
+  const today=todayWIB();
+  const todays=DB.schedules.filter(s=>s.date===today).sort((a,b)=>String(a.startTime).localeCompare(String(b.startTime))||a.sessionNo-b.sessionNo);
+  const nextS=DB.schedules.filter(s=>s.date>today).sort((a,b)=>String(a.date).localeCompare(String(b.date))||a.sessionNo-b.sessionNo).slice(0,3);
+  const row=s=>{ const r=getCoachAtt(c.id,s.id);
+    return `<div style="padding:12px 16px;border-bottom:1px solid #F1F5F9;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+      <div><div style="font-weight:600;font-size:12.5px">P${s.pertemuan} S${s.sessionNo} · ${s.startTime}-${s.endTime}</div><div style="font-size:11px;color:var(--mut)">📅 ${fmtDate(s.date)} · 📍 ${esc(s.location||'-')}</div></div>
+      <div>${r?`${attPill(r.status)}${r.status==='hadir'?` <span style="font-size:11px;color:var(--mut)">pukul ${jamWIB(r.checkedAt)} WIB</span>`:''}${r.photoPath?` <button class="btn btn-outline btn-xs" onclick="viewCoachPhoto('${r.id}')">📷 Foto</button>`:''}`:(s.date===today?`<button class="btn btn-primary btn-sm" onclick="openAbsenForm('${s.id}')">📸 Absen Hadir</button>`:'<span class="pill pill-gray">Belum waktunya</span>')}</div></div>`; };
+  const mine=DB.coachAttendance.filter(a=>a.coachId===c.id).map(a=>({a,s:getSchedule(a.scheduleId)})).filter(x=>x.s).sort((x,y)=>String(y.s.date).localeCompare(String(x.s.date))||y.s.sessionNo-x.s.sessionNo).slice(0,40);
+  const ym=today.slice(0,7), nMonth=mine.filter(x=>x.a.status==='hadir'&&String(x.s.date).slice(0,7)===ym).length;
+  el.innerHTML=`<div class="stats"><div class="stat"><div class="ic" style="background:#D1FAE5">✅</div><div class="val">${nMonth}</div><div class="lbl">Hadir bulan ini</div></div></div>
+    <div class="card"><div class="card-head"><div class="card-title">📸 Sesi Hari Ini · ${fmtDate(today)}</div></div><div class="card-body" style="padding:0">${todays.length?todays.map(row).join(''):`<div class="empty" style="padding:24px">Tidak ada sesi latihan hari ini.</div>`}</div></div>
+    ${nextS.length?`<div class="card"><div class="card-head"><div class="card-title">🔜 Sesi Berikutnya</div></div><div class="card-body" style="padding:0">${nextS.map(row).join('')}</div></div>`:''}
+    <div class="card"><div class="card-head"><div class="card-title">🗂️ Riwayat Kehadiran Saya</div><span class="badge badge-green">${mine.length} terakhir</span></div><div class="table-scroll"><table><thead><tr><th>Tanggal</th><th>Sesi</th><th>Status</th><th>Pukul</th><th class="nosort">Foto</th></tr></thead><tbody>
+    ${mine.length?mine.map(({a,s})=>`<tr><td>${fmtDate(s.date)}</td><td>P${s.pertemuan} S${s.sessionNo}</td><td>${attPill(a.status)}</td><td>${a.status==='hadir'?jamWIB(a.checkedAt):'-'}</td><td>${a.photoPath?`<button class="btn btn-outline btn-xs" onclick="viewCoachPhoto('${a.id}')">📷 Lihat</button>`:'-'}</td></tr>`).join(''):'<tr><td colspan="5"><div class="empty">Belum ada riwayat</div></td></tr>'}</tbody></table></div></div>`;
+}
+function openAbsenForm(sid){
+  const c=myCoach(), s=getSchedule(sid); if(!c||!s) return;
+  ABS_PHOTO=null;
+  showFormModal('Absen Hadir',`<div style="font-weight:600;margin-bottom:2px">P${s.pertemuan} S${s.sessionNo} · ${s.startTime}-${s.endTime}</div><div style="font-size:12px;color:var(--mut);margin-bottom:12px">📍 ${esc(s.location||'-')} · ${fmtDate(s.date)}</div>
+    <div class="field"><label>Foto kehadiran * (wajib)</label><input type="file" id="f_abs_photo" accept="image/*" capture onchange="onAbsenPhoto(this)"></div>
+    <div id="absPreview" style="margin:6px 0 10px"></div>
+    <div class="field"><label>Catatan (opsional)</label><input id="f_abs_note" maxlength="200" placeholder="mis. memimpin latihan U-12"></div>
+    <div class="notice">ℹ️ Ambil foto saat berada di lapangan. Waktu absen dicatat otomatis oleh server dan tidak bisa diubah.</div>`,
+    `<button class="btn btn-outline btn-sm" onclick="closeModal('modal-form')">Batal</button><button class="btn btn-primary btn-sm" id="btnAbsSend" onclick="submitAbsen('${s.id}')">✓ Kirim Absen</button>`);
+}
+async function onAbsenPhoto(inp){
+  ABS_PHOTO=null; const pv=$('absPreview'); if(pv) pv.innerHTML='';
+  const f=inp.files&&inp.files[0]; if(!f) return;
+  if(!/^image\//.test(f.type)){ inp.value=''; return alert('File harus berupa foto.'); }
+  if(f.size>25*1024*1024){ inp.value=''; return alert('Foto terlalu besar (maksimal 25 MB).'); }
+  try{
+    const blob=await compressImage(f);
+    ABS_PHOTO={blob,url:URL.createObjectURL(blob)};
+    if(pv) pv.innerHTML=`<img src="${ABS_PHOTO.url}" alt="Pratinjau foto" style="max-width:100%;max-height:260px;border-radius:10px;border:1px solid var(--bdr)"><div style="font-size:11px;color:var(--mut);margin-top:3px">${Math.round(blob.size/1024)} KB</div>`;
+  }catch(e){ inp.value=''; alert('❌ Foto tidak dapat diproses: '+e.message); }
+}
+async function submitAbsen(sid){
+  const c=myCoach(), s=getSchedule(sid);
+  if(!c||!s) return alert('Data pelatih atau sesi tidak ditemukan.');
+  if(s.date!==todayWIB()) return alert('Absen hanya bisa dilakukan pada hari sesi berlangsung.');
+  if(getCoachAtt(c.id,sid)) return alert('Kehadiran untuk sesi ini sudah tercatat.');
+  if(!ABS_PHOTO) return alert('Foto kehadiran wajib diisi.');
+  const btn=$('btnAbsSend'); if(btn) btn.disabled=true;
+  showLoading('Mengirim absen...','Mengunggah foto');
+  const rec={id:uid(),coachId:c.id,scheduleId:sid,status:'hadir',photoPath:`${c.id}/${sid}_${Date.now()}.jpg`,note:($('f_abs_note')?.value||'').trim().slice(0,200),source:'self',checkedAt:new Date().toISOString()};
+  try{
+    const up=await sb.storage.from('coach-photos').upload(rec.photoPath,ABS_PHOTO.blob,{contentType:'image/jpeg',upsert:false});
+    if(up.error) throw new Error('Unggah foto gagal: '+up.error.message);
+    DB.coachAttendance.push(rec);
+    if(!await saveDB()){ DB.coachAttendance=DB.coachAttendance.filter(x=>x.id!==rec.id); await removeCoachPhotos([rec.photoPath]); hideLoading(); if(btn) btn.disabled=false; return; }
+    hideLoading(); try{ URL.revokeObjectURL(ABS_PHOTO.url); }catch(e){} ABS_PHOTO=null;
+    closeModal('modal-form'); renderAbsenPelatih();
+    alert('✅ Absen hadir tercatat. Terima kasih!');
+  }catch(e){ hideLoading(); if(btn) btn.disabled=false; alert('❌ Absen gagal:\n'+(e.message||e)); }
+}
+
+// ---------- Admin: Presensi > Pelatih ----------
+function renderPresensiPelatih(){
+  const w=optWarn('coach_attendance'); if(w) return w;
+  const periods=periodsFromSchedules();
+  if(!periods.length) return `<div class="card"><div class="card-body"><div class="empty"><div class="em">📅</div><div>Belum ada jadwal latihan.</div><div style="font-size:12px;color:var(--mut);margin-top:6px">Input sesi dulu di Database &gt; Jadwal.</div></div></div></div>`;
+  if(!periods.includes(periodKey(PRES_YEAR,PRES_MONTH))){
+    const cur=periodKey(new Date().getFullYear(),new Date().getMonth()+1);
+    const pick=periods.includes(cur)?cur:(periods.find(p=>p>cur)||periods[periods.length-1]);
+    const [py,pm]=pick.split('-'); PRES_YEAR=py; PRES_MONTH=String(+pm); PRES_PERTEMUAN=PRES_SESSION_ID='';
+  }
+  const sessions=DB.schedules.filter(s=>String(s.month)===String(PRES_MONTH)&&String(s.year)===String(PRES_YEAR)).sort((a,b)=>String(a.date).localeCompare(String(b.date))||a.sessionNo-b.sessionNo);
+  const coaches=DB.coaches.slice().sort((a,b)=>String(a.name).localeCompare(String(b.name)));
+  const cell=(c,s)=>{ const r=getCoachAtt(c.id,s.id), st=r?.status; let t='<span style="color:#CBD5E1">–</span>';
+    if(st==='hadir') t=`<span style="color:var(--pri);font-weight:800">✓</span>${r.photoPath?' <span title="Ada foto">📷</span>':''}`; else if(st==='izin') t='<b style="color:#F59E0B">I</b>'; else if(st==='alpa') t='<b style="color:#EF4444">A</b>';
+    return `<td style="text-align:center;cursor:pointer;white-space:nowrap" onclick="openCoachAttForm('${c.id}','${s.id}')">${t}</td>`; };
+  return `<div class="toolbar no-print"><select onchange="setPresPeriod(this.value)">${periods.map(p=>`<option value="${p}"${p===periodKey(PRES_YEAR,PRES_MONTH)?' selected':''}>${periodText(p)}</option>`).join('')}</select><button class="btn btn-outline btn-sm" onclick="printPage()">🖨️ Print</button></div>
+    <div class="notice no-print" style="margin-bottom:12px">Klik kotak untuk mengoreksi status atau melihat foto. Pelatih mengisi absen sendiri lewat menu <b>Kehadiran Saya</b>.</div>
+    <div class="card"><div class="card-head"><div class="card-title">🎯 Kehadiran Pelatih ${monthName(+PRES_MONTH)} ${PRES_YEAR}</div><span class="badge badge-green">${sessions.length} sesi</span></div><div class="table-scroll"><table><thead><tr><th>Nama</th>${sessions.map(s=>`<th style="text-align:center">P${s.pertemuan} S${s.sessionNo}<br><span style="font-size:9.5px;font-weight:500">${fmtDateShort(s.date)}</span></th>`).join('')}<th>Hadir</th><th>Izin</th><th>Alpa</th></tr></thead><tbody>
+    ${coaches.length?coaches.map(c=>{ let h=0,i=0,a=0; sessions.forEach(s=>{ const st=getCoachAtt(c.id,s.id)?.status; if(st==='hadir')h++; else if(st==='izin')i++; else if(st==='alpa')a++; });
+      return `<tr><td><b>${esc(c.name)}</b></td>${sessions.map(s=>cell(c,s)).join('')}<td><b>${h}</b></td><td>${i}</td><td>${a}</td></tr>`; }).join(''):`<tr><td colspan="${sessions.length+4}"><div class="empty">Belum ada data pelatih</div></td></tr>`}</tbody></table></div></div>`;
+}
+function openCoachAttForm(cid,sid){
+  const c=getCoach(cid), s=getSchedule(sid); if(!c||!s) return;
+  const r=getCoachAtt(cid,sid), st=r?.status||'';
+  showFormModal('Kehadiran Pelatih',`<div style="font-weight:600;margin-bottom:2px">${esc(c.name)}</div><div style="font-size:12px;color:var(--mut);margin-bottom:12px">P${s.pertemuan} S${s.sessionNo} · ${fmtDate(s.date)} · ${s.startTime}-${s.endTime}</div>
+    <div class="field"><label>Status</label><select id="f_ca_status"><option value=""${st===''?' selected':''}>— Kosongkan —</option><option value="hadir"${st==='hadir'?' selected':''}>Hadir</option><option value="izin"${st==='izin'?' selected':''}>Izin</option><option value="alpa"${st==='alpa'?' selected':''}>Alpa</option></select></div>
+    <div class="field"><label>Catatan</label><input id="f_ca_note" maxlength="200" value="${esc(r?.note||'')}"></div>
+    ${r?`<div style="font-size:12px;color:var(--mut)">Dicatat ${r.source==='self'?'oleh pelatih sendiri':'oleh admin'} pukul ${jamWIB(r.checkedAt)} WIB${r.photoPath?` · <a href="#" onclick="viewCoachPhoto('${r.id}');return false" style="color:#059669;font-weight:700">📷 Lihat foto</a>`:' · tanpa foto'}</div>`:'<div style="font-size:12px;color:var(--mut)">Belum ada catatan. Koreksi oleh admin tidak memerlukan foto.</div>'}`,
+    `<button class="btn btn-outline btn-sm" onclick="closeModal('modal-form')">Batal</button><button class="btn btn-primary btn-sm" onclick="saveCoachAtt('${cid}','${sid}')">💾 Simpan</button>`);
+}
+async function saveCoachAtt(cid,sid){
+  const st=$('f_ca_status').value, note=$('f_ca_note').value.trim().slice(0,200), r=getCoachAtt(cid,sid);
+  if(!st){ if(r){ DB.coachAttendance=DB.coachAttendance.filter(x=>x.id!==r.id); if(r.photoPath) removeCoachPhotos([r.photoPath]); } }
+  else if(r){ r.status=st; r.note=note; }
+  else DB.coachAttendance.push({id:uid(),coachId:cid,scheduleId:sid,status:st,photoPath:null,note,source:'admin',checkedAt:new Date().toISOString()});
+  await saveDB(); closeModal('modal-form'); renderPresensi();
+}
+
+// ---------- Honor pelatih & manajemen ----------
+function honorCount(p,m,y){
+  if(!p.coachId) return 0;
+  const ids=new Set(DB.schedules.filter(s=>+s.month===+m&&+s.year===+y).map(s=>s.id));
+  return DB.coachAttendance.filter(a=>a.coachId===p.coachId&&a.status==='hadir'&&ids.has(a.scheduleId)).length;
+}
+function honorCalc(p,m,y){
+  const rate=+p.rate||0;
+  if(p.payType==='per_sesi'){ const n=honorCount(p,m,y); return {sessions:n,base:n*rate}; }
+  return {sessions:0,base:rate};
+}
+function ensureHonor(){
+  const m=+HONOR_MONTH, y=+HONOR_YEAR, now=new Date(), curYm=periodKey(now.getFullYear(),now.getMonth()+1), ym=periodKey(y,m);
+  let changed=false;
+  DB.honorPayees.forEach(p=>{
+    let r=DB.honorPayments.find(x=>x.payeeId===p.id&&+x.month===m&&+x.year===y);
+    if(!r){
+      if(p.status!=='Aktif'||ym>curYm||(p.startYm&&ym<p.startYm)) return;
+      const c=honorCalc(p,m,y);
+      DB.honorPayments.push({id:uid(),payeeId:p.id,month:m,year:y,sessions:c.sessions,base:c.base,bonus:0,deduction:0,total:c.base,status:'belum',paidAt:null,note:''}); changed=true; return;
+    }
+    if(r.status==='belum'){
+      const c=honorCalc(p,m,y), tot=c.base+(+r.bonus||0)-(+r.deduction||0);
+      if(r.sessions!==c.sessions||r.base!==c.base||r.total!==tot){ r.sessions=c.sessions; r.base=c.base; r.total=tot; changed=true; }
+    }
+  });
+  if(changed) saveDB();
+}
+const setHonorPeriod=(f,v)=>{ if(f==='month') HONOR_MONTH=String(v); else HONOR_YEAR=String(v); renderPembayaran(); };
+function renderPayHonor(){
+  const w=optWarn('honor_payees','honor_payments'); if(w) return w;
+  ensureHonor();
+  const m=+HONOR_MONTH, y=+HONOR_YEAR, nowY=new Date().getFullYear();
+  const yrs=[...new Set([nowY-1,nowY,nowY+1,y])].sort();
+  const recs=DB.honorPayments.filter(r=>+r.month===m&&+r.year===y).map(r=>({r,p:DB.honorPayees.find(x=>x.id===r.payeeId)})).filter(x=>x.p)
+    .sort((a,b)=>String(a.p.kind).localeCompare(String(b.p.kind))||String(a.p.name).localeCompare(String(b.p.name)));
+  const sum=recs.reduce((s,x)=>s+(+x.r.total||0),0), paid=recs.filter(x=>x.r.status==='lunas').reduce((s,x)=>s+(+x.r.total||0),0);
+  const basis=(r,p)=>p.payType==='per_sesi'?`${r.sessions} sesi${r.sessions?` × ${fmtMoney(Math.round(r.base/r.sessions))}`:''}`:'Tetap bulanan';
+  const kindPill=k=>`<span class="pill ${k==='pelatih'?'pill-blue':'pill-gray'}">${payeeKind[k]||k}</span>`;
+  return `<div class="toolbar no-print"><select onchange="setHonorPeriod('month',this.value)">${mOpts(HONOR_MONTH)}</select><select onchange="setHonorPeriod('year',this.value)">${yrs.map(v=>`<option value="${v}"${String(y)===String(v)?' selected':''}>${v}</option>`).join('')}</select>
+    <button class="btn btn-primary btn-sm" onclick="openPayeeForm()">+ Tambah Penerima</button><button class="btn btn-outline btn-sm" onclick="exportHonorExcel()">📤 Export</button><button class="btn btn-outline btn-sm" onclick="printPage()">🖨️ Print</button></div>
+    <div class="summary-row no-print" style="grid-template-columns:repeat(3,1fr)"><div class="summary-item" style="background:#F1F5F9"><div class="sum-val" style="color:#334155">${fmtMoney(sum)}</div><div class="sum-lbl" style="color:#334155">Total Honor</div></div><div class="summary-item" style="background:#D1FAE5;border-color:#A7F3D0"><div class="sum-val" style="color:#065F46">${fmtMoney(paid)}</div><div class="sum-lbl" style="color:#065F46">Sudah Dibayar</div></div><div class="summary-item" style="background:#FEF3C7;border-color:#FDE68A"><div class="sum-val" style="color:#92400E">${fmtMoney(sum-paid)}</div><div class="sum-lbl" style="color:#92400E">Belum Dibayar</div></div></div>
+    <div class="card"><div class="card-head"><div class="card-title">💼 Honor ${monthName(m)} ${y}</div><span class="badge badge-green">${recs.length} penerima</span></div><div class="table-scroll"><table><thead><tr><th>Nama</th><th>Jenis</th><th>Dasar</th><th>Honor</th><th>Bonus</th><th>Potongan</th><th>Total</th><th>Status</th><th class="nosort no-print">Aksi</th></tr></thead><tbody>
+    ${recs.length?recs.map(({r,p})=>`<tr><td><b>${esc(p.name)}</b>${p.position?`<div style="font-size:10.5px;color:var(--mut)">${esc(p.position)}</div>`:''}</td><td>${kindPill(p.kind)}</td><td>${basis(r,p)}</td><td>${fmtMoney(r.base)}</td><td>${fmtMoney(r.bonus)}</td><td>${fmtMoney(r.deduction)}</td><td><b>${fmtMoney(r.total)}</b></td><td><span class="pill ${r.status==='lunas'?'pill-green':'pill-yellow'}">${r.status==='lunas'?'Lunas':'Belum'}</span>${r.status==='lunas'&&r.paidAt?`<div style="font-size:10px;color:var(--mut)">${fmtDate(r.paidAt)}</div>`:''}</td><td class="no-print"><div class="action-cell">${r.status==='belum'?`<button class="btn btn-outline btn-xs" onclick="openHonorAdj('${r.id}')">✏️ Bonus/Potongan</button><button class="btn btn-primary btn-xs" onclick="setHonorStatus('${r.id}','lunas')">✓ Lunas</button>`:`<button class="btn btn-outline btn-xs" onclick="setHonorStatus('${r.id}','belum')">↺ Batal</button>`}</div></td></tr>`).join(''):`<tr><td colspan="9"><div class="empty"><div class="em">💼</div><div>${y*100+m>new Date().getFullYear()*100+new Date().getMonth()+1?'Periode ini belum berjalan.':'Belum ada penerima honor aktif untuk periode ini.'}</div><div style="font-size:11.5px;margin-top:6px">Tambahkan penerima lewat tombol "+ Tambah Penerima".</div></div></td></tr>`}
+    </tbody></table></div></div>
+    <div class="card no-print"><div class="card-head"><div class="card-title">👥 Daftar Penerima Honor</div><span class="badge badge-green">${DB.honorPayees.length} penerima</span></div><div class="table-scroll"><table><thead><tr><th>Nama</th><th>Jenis</th><th>Jabatan</th><th>Skema</th><th>Tarif</th><th>Mulai</th><th>Status</th><th class="nosort">Aksi</th></tr></thead><tbody>
+    ${DB.honorPayees.length?DB.honorPayees.slice().sort((a,b)=>String(a.kind).localeCompare(String(b.kind))||String(a.name).localeCompare(String(b.name))).map(p=>`<tr><td><b>${esc(p.name)}</b></td><td>${kindPill(p.kind)}</td><td>${esc(p.position||'-')}</td><td>${p.payType==='per_sesi'?'Per sesi hadir':'Tetap bulanan'}</td><td>${fmtMoney(p.rate)}${p.payType==='per_sesi'?' /sesi':' /bulan'}</td><td>${p.startYm?periodText(p.startYm):'-'}</td><td>${stPill(p.status)}</td><td><div class="action-cell"><button class="btn btn-outline btn-xs" onclick="openPayeeForm('${p.id}')">Edit</button><button class="btn btn-danger btn-xs" onclick="deletePayee('${p.id}')">Hapus</button></div></td></tr>`).join(''):'<tr><td colspan="8"><div class="empty">Belum ada penerima honor</div></td></tr>'}
+    </tbody></table></div></div>`;
+}
+function setHonorStatus(id,st){
+  const r=DB.honorPayments.find(x=>x.id===id); if(!r) return;
+  const p=DB.honorPayees.find(x=>x.id===r.payeeId);
+  askConfirm(st==='lunas'?`Tandai honor ${p?.name||''} (${fmtMoney(r.total)}) sebagai LUNAS?\n\nHonor akan otomatis tercatat sebagai pengeluaran di Buku Kas.`:`Batalkan status lunas honor ${p?.name||''}?\n\nCatatan pengeluaran di Buku Kas ikut dihapus.`).then(ok=>{
+    if(!ok) return; r.status=st; r.paidAt=st==='lunas'?new Date().toISOString():null; saveDB(); renderPembayaran();
+  });
+}
+function openHonorAdj(id){
+  const r=DB.honorPayments.find(x=>x.id===id); if(!r) return; const p=DB.honorPayees.find(x=>x.id===r.payeeId);
+  showFormModal('Bonus / Potongan',`<div style="font-weight:600;margin-bottom:10px">${esc(p?.name||'-')} · ${monthName(+r.month)} ${r.year}</div>
+    <div class="form-grid"><div class="field"><label>Bonus (Rp)</label><input type="number" min="0" id="f_hn_bonus" value="${+r.bonus||0}"></div><div class="field"><label>Potongan (Rp)</label><input type="number" min="0" id="f_hn_ded" value="${+r.deduction||0}"></div></div>
+    <div class="field"><label>Catatan</label><input id="f_hn_note" maxlength="200" value="${esc(r.note||'')}"></div>`,
+    `<button class="btn btn-outline btn-sm" onclick="closeModal('modal-form')">Batal</button><button class="btn btn-primary btn-sm" onclick="saveHonorAdj('${id}')">💾 Simpan</button>`);
+}
+function saveHonorAdj(id){
+  const r=DB.honorPayments.find(x=>x.id===id); if(!r||r.status!=='belum') return;
+  const b=Math.max(0,parseInt($('f_hn_bonus').value)||0), d=Math.max(0,parseInt($('f_hn_ded').value)||0);
+  r.bonus=b; r.deduction=d; r.note=$('f_hn_note').value.trim().slice(0,200); r.total=r.base+b-d;
+  saveDB(); closeModal('modal-form'); renderPembayaran();
+}
+function openPayeeForm(id){
+  const p=id?DB.honorPayees.find(x=>x.id===id):{kind:'pelatih',coachId:'',name:'',position:'',payType:'per_sesi',rate:0,status:'Aktif',startYm:periodKey(new Date().getFullYear(),new Date().getMonth()+1),note:''};
+  if(!p) return;
+  showFormModal(id?'Edit Penerima Honor':'Tambah Penerima Honor',`<div class="form-grid">
+    <div class="field"><label>Jenis *</label><select id="f_hp_kind" onchange="onPayeeKind()"><option value="pelatih"${p.kind==='pelatih'?' selected':''}>Pelatih</option><option value="manajemen"${p.kind==='manajemen'?' selected':''}>Tim Manajemen</option></select></div>
+    <div class="field" id="f_hp_coachwrap"><label>Pilih Pelatih *</label><select id="f_hp_coach" onchange="onPayeeCoach()"><option value="">— Pilih —</option>${DB.coaches.map(c=>`<option value="${c.id}"${p.coachId===c.id?' selected':''}>${esc(c.name)}</option>`).join('')}</select></div>
+    <div class="field"><label>Nama *</label><input id="f_hp_name" maxlength="100" value="${esc(p.name)}"></div>
+    <div class="field"><label>Jabatan</label><input id="f_hp_pos" maxlength="100" placeholder="mis. Pelatih Kepala / Bendahara" value="${esc(p.position||'')}"></div>
+    <div class="field"><label>Skema honor *</label><select id="f_hp_type"><option value="per_sesi"${p.payType==='per_sesi'?' selected':''}>Per sesi hadir</option><option value="tetap"${p.payType==='tetap'?' selected':''}>Tetap per bulan</option></select></div>
+    <div class="field"><label>Tarif (Rp) *</label><input type="number" min="0" id="f_hp_rate" value="${+p.rate||0}"></div>
+    <div class="field"><label>Mulai berlaku</label><input type="month" id="f_hp_start" value="${esc(p.startYm||'')}"></div>
+    <div class="field"><label>Status</label><select id="f_hp_status"><option${p.status==='Aktif'?' selected':''}>Aktif</option><option${p.status==='Off'?' selected':''}>Off</option></select></div></div>
+    <div class="notice" style="margin-top:8px">ℹ️ "Per sesi hadir" menghitung otomatis dari kehadiran pelatih (hanya untuk jenis Pelatih). Tim manajemen memakai honor tetap per bulan.</div>`,
+    `<button class="btn btn-outline btn-sm" onclick="closeModal('modal-form')">Batal</button><button class="btn btn-primary btn-sm" onclick="savePayee(${id?`'${id}'`:'null'})">💾 Simpan</button>`,true);
+  onPayeeKind(true);
+}
+function onPayeeKind(keep){
+  const k=$('f_hp_kind').value, t=$('f_hp_type');
+  $('f_hp_coachwrap').style.display=k==='pelatih'?'':'none';
+  if(k==='manajemen'){ t.value='tetap'; t.disabled=true; } else t.disabled=false;
+  if(!keep&&k==='pelatih') t.value='per_sesi';
+}
+function onPayeeCoach(){ const c=getCoach($('f_hp_coach').value); if(c&&!$('f_hp_name').value.trim()) $('f_hp_name').value=c.name; }
+function savePayee(id){
+  const kind=$('f_hp_kind').value, name=$('f_hp_name').value.trim(), coachId=kind==='pelatih'?$('f_hp_coach').value:'';
+  const payType=kind==='manajemen'?'tetap':$('f_hp_type').value, rate=Math.max(0,parseInt($('f_hp_rate').value)||0);
+  if(!name) return alert('Nama wajib diisi.');
+  if(kind==='pelatih'&&!coachId) return alert('Pilih pelatih dari daftar. Tambahkan dulu di Database > Pelatih bila belum ada.');
+  if(coachId&&DB.honorPayees.some(x=>x.coachId===coachId&&x.id!==id)) return alert('Pelatih ini sudah terdaftar sebagai penerima honor.');
+  if(!rate) return alert('Isi tarif honor (lebih dari 0).');
+  const d={kind,coachId:coachId||null,name,position:$('f_hp_pos').value.trim(),payType,rate,status:$('f_hp_status').value,startYm:$('f_hp_start').value||null,note:''};
+  if(id) Object.assign(DB.honorPayees.find(x=>x.id===id),d); else DB.honorPayees.push({...d,id:uid()});
+  saveDB(); closeModal('modal-form'); renderPembayaran();
+}
+async function deletePayee(id){
+  const p=DB.honorPayees.find(x=>x.id===id); if(!p) return;
+  if(DB.honorPayments.some(r=>r.payeeId===id&&r.status==='lunas')) return alert('Penerima ini punya riwayat honor yang sudah dibayar (tercatat di Buku Kas).\n\nUbah statusnya menjadi Off saja agar riwayat tidak hilang.');
+  if(!await askConfirm(`Hapus penerima honor "${p.name}"?\n\nTagihan honornya yang belum dibayar ikut dihapus.`)) return;
+  DB.honorPayments=DB.honorPayments.filter(r=>r.payeeId!==id); DB.honorPayees=DB.honorPayees.filter(x=>x.id!==id);
+  saveDB(); renderPembayaran();
+}
+function exportHonorExcel(){
+  if(typeof XLSX==='undefined') return alert('Library Excel belum termuat');
+  const m=+HONOR_MONTH, y=+HONOR_YEAR;
+  const rows=DB.honorPayments.filter(r=>+r.month===m&&+r.year===y).map(r=>({r,p:DB.honorPayees.find(x=>x.id===r.payeeId)})).filter(x=>x.p);
+  const data=[['No','Nama','Jenis','Jabatan','Skema','Jumlah Sesi','Honor','Bonus','Potongan','Total','Status','Tgl Bayar'],...rows.map(({r,p},i)=>[i+1,p.name,payeeKind[p.kind]||p.kind,p.position||'',p.payType==='per_sesi'?'Per sesi':'Tetap',r.sessions,r.base,r.bonus,r.deduction,r.total,r.status==='lunas'?'Lunas':'Belum',r.paidAt?fmtDate(r.paidAt):'-'])];
+  const ws=XLSX.utils.aoa_to_sheet(data); ws['!cols']=data[0].map(()=>({wch:16}));
+  const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'Honor'); XLSX.writeFile(wb,`Honor_${monthName(m)}_${y}.xlsx`);
+}
 
 // ================= CHATBOT ASISTEN (berbasis aturan, tanpa AI eksternal) =================
 const BOT_ROLES={fin:['superadmin','payadmin'],ath:['superadmin'],att:['superadmin','fieldadmin','coach'],sch:['superadmin','coach','fieldadmin','payadmin']};
