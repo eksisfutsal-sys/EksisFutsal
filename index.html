@@ -29,7 +29,7 @@ input,select,textarea{font-family:inherit;font-size:13.5px}
 .btn-primary{background:var(--pri);color:#fff}.btn-primary:hover{background:var(--pri-d)}
 .btn-outline{background:#fff;border:1.5px solid var(--bdr);color:var(--txt)}.btn-outline:hover{background:#F8FAFC}
 .btn-danger{background:var(--dgr);color:#fff}.btn-danger:hover{background:#DC2626}.btn-warning{background:var(--wrn);color:#fff}.btn-info{background:var(--inf);color:#fff}.btn-wa{background:#25D366;color:#fff}.btn-wa:hover{background:#128C7E}
-.btn-sm{padding:5px 10px;font-size:11.5px;border-radius:7px}.btn-xs{padding:4px 8px;font-size:11px;border-radius:6px}.btn-full{width:100%}
+.btn-sm{padding:5px 10px;font-size:11.5px;border-radius:7px}.btn-xs{padding:4px 8px;font-size:11px;border-radius:6px}.btn-full{width:100%}.btn:disabled{opacity:.45;cursor:not-allowed}
 .auth-link{text-align:center;margin-top:14px;color:var(--mut);font-size:12.5px}.auth-link a{color:var(--pri);font-weight:600;cursor:pointer}
 .notice{background:#FEF3C7;border:1px solid #FDE68A;color:#92400E;padding:9px 12px;border-radius:9px;font-size:11.5px;margin-top:12px}
 .notice-green{background:#F0FDF4;border:1px solid #A7F3D0;color:#065F46;padding:9px 12px;border-radius:9px;font-size:11.5px}
@@ -598,7 +598,7 @@ function saveDB(){
 let CURRENT_USER=null, CURRENT_ROLE='superadmin', ACTIVE_PAGE='dashboard', FILTER_STATE={}, SORT_STATE={};
 let DB_TAB='atlet', JADWAL_MONTH='all', JADWAL_YEAR='all', PRES_TAB='isi', PRES_MONTH='12', PRES_YEAR='2026', PRES_PERTEMUAN='', PRES_SESSION_ID='', PRES_ATHLETE_ID='';
 let PRES_FILTER={name:'',ku:'',status:''}, PRES_SORT={key:'name',dir:'asc'}, REKAP_FILTER={name:'',ku:''}, REKAP_SORT={key:'name',dir:'asc'};
-let PROG_ATHLETE_ID='', PROG_MONTH='12', PAY_TAB='lapangan', PAY_MONTH='12', PAY_EDIT_MODE=false, PAY_FILTER={name:''}, PAY_SORT={key:'name',dir:'asc'};
+let PROG_KU='', AKUN_KU='', PROG_ATHLETE_ID='', PROG_MONTH='12', PAY_TAB='lapangan', PAY_MONTH='12', PAY_EDIT_MODE=false, PAY_FILTER={name:''}, PAY_SORT={key:'name',dir:'asc'};
 let BK_MONTH=String(new Date().getMonth()+1), BK_YEAR=String(new Date().getFullYear());
 let SET_TAB='nominal', AKUN_ATHLETE_ID='', importedData=null, CAL_MONTH='12', CAL_YEAR='2026';
 
@@ -667,7 +667,7 @@ async function doLogin(){
 let NAV_UID=null;
 const NAV_ENUM={DB_TAB:['atlet','pelatih','jadwal'],PRES_TAB:['isi','rekap','peratlet','pelatih'],PAY_TAB:['lapangan','bulanan','rekap','honor'],SET_TAB:['nominal','bukukas','lokasi','kurikulum','profil','login','wa','user','log']};
 const navKey=()=>NAV_UID?'futsal_nav_'+NAV_UID:null;
-function navSnapshot(){ return {page:ACTIVE_PAGE,DB_TAB,JADWAL_MONTH,JADWAL_YEAR,PRES_TAB,PRES_MONTH,PRES_YEAR,PRES_PERTEMUAN,PRES_SESSION_ID,PRES_ATHLETE_ID,PROG_ATHLETE_ID,PROG_MONTH,PAY_TAB,PAY_MONTH,BK_MONTH,BK_YEAR,SET_TAB,CAL_MONTH,CAL_YEAR}; }
+function navSnapshot(){ return {page:ACTIVE_PAGE,DB_TAB,JADWAL_MONTH,JADWAL_YEAR,PRES_TAB,PRES_MONTH,PRES_YEAR,PRES_PERTEMUAN,PRES_SESSION_ID,PRES_ATHLETE_ID,PROG_ATHLETE_ID,PROG_KU,AKUN_KU,AKUN_ATHLETE_ID,PROG_MONTH,PAY_TAB,PAY_MONTH,BK_MONTH,BK_YEAR,SET_TAB,CAL_MONTH,CAL_YEAR}; }
 function saveNav(){
   const k=navKey(); if(!k||!CURRENT_USER||!$('app').classList.contains('active')) return;
   try{ sessionStorage.setItem(k,JSON.stringify(navSnapshot())); }catch(e){}
@@ -688,7 +688,8 @@ function restoreNav(){
   if((v=mon(o.PROG_MONTH))&&v!=='all') PROG_MONTH=v; if((v=mon(o.PAY_MONTH))&&v!=='all') PAY_MONTH=v;
   if((v=mon(o.BK_MONTH))&&v!=='all') BK_MONTH=v; if((v=yr(o.BK_YEAR))&&v!=='all') BK_YEAR=v;
   if((v=mon(o.CAL_MONTH))&&v!=='all') CAL_MONTH=v; if((v=yr(o.CAL_YEAR))&&v!=='all') CAL_YEAR=v;
-  PRES_ATHLETE_ID=athId(o.PRES_ATHLETE_ID); PROG_ATHLETE_ID=athId(o.PROG_ATHLETE_ID);
+  PRES_ATHLETE_ID=athId(o.PRES_ATHLETE_ID); PROG_ATHLETE_ID=athId(o.PROG_ATHLETE_ID); AKUN_ATHLETE_ID=athId(o.AKUN_ATHLETE_ID);
+  const kuV=x=>['U-10','U-12','U-14','U-16'].includes(x)?x:''; PROG_KU=kuV(o.PROG_KU); AKUN_KU=kuV(o.AKUN_KU);
   PRES_SESSION_ID=typeof o.PRES_SESSION_ID==='string'&&DB.schedules.some(s=>s.id===o.PRES_SESSION_ID)?o.PRES_SESSION_ID:'';
   PRES_PERTEMUAN=PRES_SESSION_ID&&/^\d{1,2}$/.test(String(o.PRES_PERTEMUAN))?String(o.PRES_PERTEMUAN):'';
   return typeof o.page==='string'&&(ROLE_ACCESS[CURRENT_ROLE]||[]).includes(o.page)?o.page:null;
@@ -1244,17 +1245,26 @@ function renderPresensiPerAtlet(){
 
 // PROGRES
 const setProgAthlete=id=>{ PROG_ATHLETE_ID=id; renderProgres(); }, setProgMonth=m=>{ PROG_MONTH=m; renderProgres(); };
+// === FILTER KU (dipakai Progres Latihan & Akun Siswa) ===
+const KU_LIST=['U-10','U-12','U-14','U-16'];
+const kuAthletes=ku=>DB.athletes.filter(a=>a.approved&&(!ku||a.ku===ku));
+const kuSelect=(cur,fn,pool)=>`<select onchange="${fn}(this.value)" title="Filter KU"><option value="">Semua KU (${pool.length})</option>${KU_LIST.map(k=>`<option value="${k}"${cur===k?' selected':''}>${k} (${pool.filter(a=>a.ku===k).length})</option>`).join('')}</select>`;
+const stepNav=(list,curId,fn)=>{ const i=list.findIndex(a=>a.id===curId); return `<button class="btn btn-outline btn-sm" onclick="${fn}(-1)"${i<=0?' disabled':''} title="Atlet sebelumnya">◀</button><span class="badge badge-gray" style="align-self:center">${i+1}/${list.length}</span><button class="btn btn-outline btn-sm" onclick="${fn}(1)"${i<0||i>=list.length-1?' disabled':''} title="Atlet berikutnya">▶</button>`; };
+const stepId=(list,cur,d)=>list[list.findIndex(a=>a.id===cur)+d]?.id||cur;
+const setProgKU=k=>{ PROG_KU=k; PROG_ATHLETE_ID=''; renderProgres(); };
+const setProgStep=d=>{ PROG_ATHLETE_ID=stepId(kuAthletes(PROG_KU),PROG_ATHLETE_ID,d); renderProgres(); };
 function renderProgres(){
-  const aths=DB.athletes.filter(a=>a.approved); if(!PROG_ATHLETE_ID&&aths.length) PROG_ATHLETE_ID=aths[0].id;
+  const pool=kuAthletes(''), aths=kuAthletes(PROG_KU);
+  if(!aths.some(a=>a.id===PROG_ATHLETE_ID)) PROG_ATHLETE_ID=aths[0]?.id||'';
   if(CURRENT_ROLE==='athlete'&&CURRENT_USER?.id) PROG_ATHLETE_ID=CURRENT_USER.id;
-  const canEdit=CURRENT_ROLE!=='athlete', tb=`<div class="toolbar no-print">${canEdit?`<select onchange="setProgAthlete(this.value)">${aths.map(a=>`<option value="${a.id}"${PROG_ATHLETE_ID===a.id?' selected':''}>${esc(a.name)}</option>`).join('')}</select>`:''}<select onchange="setProgMonth(this.value)">${mOpts(PROG_MONTH,' 2026')}</select>${canEdit?'<button class="btn btn-outline btn-sm" onclick="exportExcel(\'progres\')">📤 Export</button>':''}<button class="btn btn-outline btn-sm" onclick="printPage()">🖨️ Print</button></div>`;
-  const ath=getAthlete(PROG_ATHLETE_ID); if(!ath){ $('page-progres').innerHTML=tb+'<div class="card"><div class="card-body"><div class="empty">Pilih atlet</div></div></div>'; return; }
+  const canEdit=CURRENT_ROLE!=='athlete', tb=`<div class="toolbar no-print">${canEdit?`${kuSelect(PROG_KU,'setProgKU',pool)}<select onchange="setProgAthlete(this.value)">${aths.map(a=>`<option value="${a.id}"${PROG_ATHLETE_ID===a.id?' selected':''}>${esc(a.name)}${PROG_KU?'':' ('+a.ku+')'}</option>`).join('')}</select>${stepNav(aths,PROG_ATHLETE_ID,'setProgStep')}<span class="badge badge-green" style="align-self:center">${PROG_KU||'Semua KU'} · ${aths.length} atlet</span>`:''}<select onchange="setProgMonth(this.value)">${mOpts(PROG_MONTH,' 2026')}</select>${canEdit?'<button class="btn btn-outline btn-sm" onclick="exportExcel(\'progres\')">📤 Export</button>':''}<button class="btn btn-outline btn-sm" onclick="printPage()">🖨️ Print</button></div>`;
+  const ath=getAthlete(PROG_ATHLETE_ID); if(!ath){ $('page-progres').innerHTML=tb+`<div class="card"><div class="card-body"><div class="empty">${PROG_KU?'Belum ada atlet di '+PROG_KU:'Pilih atlet'}</div></div></div>`; return; }
   const body=DB.curriculum.map(cat=>`<div style="background:#F8FAFC;padding:9px 13px;border-radius:9px;margin:12px 0 8px;font-size:11.5px"><b>${esc(cat.category)}</b></div>`+cat.items.map(it=>{
     const rec=DB.progress.find(p=>p.athleteId===PROG_ATHLETE_ID&&p.item===it.name&&String(p.month)===String(PROG_MONTH)), sc=rec?.score||'Belum Dinilai', nt=rec?.note||'', qn=it.name.replace(/'/g,"\\'");
     const sp={'Sangat Baik':'pill-green','Baik':'pill-green','Cukup':'pill-yellow','Perlu Latihan':'pill-red'}[sc]||'pill-gray';
     return `<div style="padding:10px 0;border-bottom:1px solid #F1F5F9"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:6px"><div style="flex:1"><div style="font-weight:600;font-size:12.5px">${esc(it.name)}</div><div style="font-size:10.5px;color:var(--mut);margin-top:2px">${esc(it.desc)}</div></div><div style="display:flex;gap:6px;align-items:center;flex-shrink:0"><span class="pill ${sp}">${sc}</span>${canEdit?`<select class="no-print" style="padding:6px 9px;border:1.5px solid var(--bdr);border-radius:7px;font-size:11.5px" onchange="updateProg('${qn}','score',this.value)">${['Belum Dinilai','Sangat Baik','Baik','Cukup','Perlu Latihan'].map(o=>`<option${sc===o?' selected':''}>${o}</option>`).join('')}</select>`:''}</div></div>${canEdit?`<input class="no-print" placeholder="Catatan pelatih..." value="${esc(nt)}" onchange="updateProg('${qn}','note',this.value)" style="width:100%;padding:6px 10px;border:1px solid var(--bdr);border-radius:7px;font-size:11.5px">`:''}${nt?`<div style="font-size:11px;color:var(--mut);font-style:italic;margin-top:4px">💬 ${esc(nt)}</div>`:''}</div>`;
   }).join('')).join('');
-  $('page-progres').innerHTML=tb+`<div class="card"><div class="card-head"><div class="card-title">📈 Progres — ${esc(ath.name)}</div><span class="badge badge-green">${DB.curriculum.reduce((s,c)=>s+c.items.length,0)} item</span></div><div class="card-body">${body}</div></div>`;
+  $('page-progres').innerHTML=tb+`<div class="card"><div class="card-head"><div class="card-title">📈 Progres — ${esc(ath.name)} · ${esc(ath.ku)}${canEdit?` <span style="font-weight:600;color:var(--mut);font-size:11px">(${aths.findIndex(x=>x.id===ath.id)+1} dari ${aths.length} atlet${PROG_KU?' '+PROG_KU:''})</span>`:''}</div><span class="badge badge-green">${DB.curriculum.reduce((s,c)=>s+c.items.length,0)} item</span></div><div class="card-body">${body}</div></div>`;
 }
 function updateProg(item,field,val){
   let rec=DB.progress.find(p=>p.athleteId===PROG_ATHLETE_ID&&p.item===item&&String(p.month)===String(PROG_MONTH));
@@ -1588,6 +1598,9 @@ function bkExportExcel(){
 
 // AKUN SISWA
 const setAkunAthlete=id=>{ AKUN_ATHLETE_ID=id; renderAkunSiswa(); };
+const setAkunKU=k=>{ AKUN_KU=k; AKUN_ATHLETE_ID=''; renderAkunSiswa(); };
+const setAkunStep=d=>{ AKUN_ATHLETE_ID=stepId(kuAthletes(AKUN_KU),AKUN_ATHLETE_ID,d); renderAkunSiswa(); };
+const akunPicker=()=>{ const pool=kuAthletes(''), list=kuAthletes(AKUN_KU); return `${kuSelect(AKUN_KU,'setAkunKU',pool)}<select onchange="setAkunAthlete(this.value)">${list.map(a=>`<option value="${a.id}"${AKUN_ATHLETE_ID===a.id?' selected':''}>${esc(a.name)}${AKUN_KU?'':' ('+a.ku+')'}</option>`).join('')}</select>${stepNav(list,AKUN_ATHLETE_ID,'setAkunStep')}<span class="badge badge-green" style="align-self:center">${AKUN_KU||'Semua KU'} · ${list.length} atlet</span>`; };
 function progressSummary(athId){
   const latest={};
   DB.progress.forEach(p=>{
@@ -1612,9 +1625,9 @@ function progressSummary(athId){
 function renderAkunSiswa(){
   const el=$('page-akunsiswa'); let ath;
   if(CURRENT_ROLE==='athlete'&&CURRENT_USER?.id) ath=getAthlete(CURRENT_USER.id);
-  else if(CURRENT_ROLE==='superadmin'){ const app=DB.athletes.filter(a=>a.approved); if(!AKUN_ATHLETE_ID&&app.length) AKUN_ATHLETE_ID=app[0].id; ath=getAthlete(AKUN_ATHLETE_ID); }
+  else if(CURRENT_ROLE==='superadmin'){ const app=kuAthletes(AKUN_KU); if(!app.some(a=>a.id===AKUN_ATHLETE_ID)) AKUN_ATHLETE_ID=app[0]?.id||''; ath=getAthlete(AKUN_ATHLETE_ID); }
   else return el.innerHTML='<div class="card"><div class="card-body"><div class="empty">Akses ditolak</div></div></div>';
-  if(!ath) return el.innerHTML='<div class="card"><div class="card-body"><div class="empty">Tidak ada data atlet</div></div></div>';
+  if(!ath) return el.innerHTML=(CURRENT_ROLE==='superadmin'?`<div class="toolbar no-print">${akunPicker()}</div>`:'')+`<div class="card"><div class="card-body"><div class="empty">${AKUN_KU?'Belum ada atlet di '+AKUN_KU:'Tidak ada data atlet'}</div></div></div>`;
   
   const validFieldPays = DB.fieldPayments.filter(p => p.athleteId === ath.id);
   const validMonthlyPays = DB.monthlyPayments.filter(p => {
@@ -1634,7 +1647,7 @@ function renderAkunSiswa(){
   const prog=DB.progress.filter(p=>p.athleteId===ath.id), totIt=DB.curriculum.reduce((s,c)=>s+c.items.length,0), scd=prog.filter(p=>p.score&&p.score!=='Belum Dinilai').length, pct=progressSummary(ath.id).pct;
   const today=new Date(), upc=DB.schedules.filter(s=>new Date(s.date)>=today).sort((a,b)=>new Date(a.date)-new Date(b.date)), init=ath.name.split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase();
   
-  let html=CURRENT_ROLE==='superadmin'?`<div class="toolbar no-print"><select onchange="setAkunAthlete(this.value)">${DB.athletes.filter(a=>a.approved).map(a=>`<option value="${a.id}"${AKUN_ATHLETE_ID===a.id?' selected':''}>${esc(a.name)} (${a.ku})</option>`).join('')}</select><button class="btn btn-wa btn-sm" onclick="generateWA('${ath.id}')">💬 Kirim Tagihan WA</button><button class="btn btn-outline btn-sm" onclick="printPage()">🖨️ Print</button></div>`:(CURRENT_ROLE==='athlete'?`<div class="toolbar no-print"><button class="btn btn-outline btn-sm" onclick="openChangePassword()">🔑 Ganti Password</button></div>`:'');
+  let html=CURRENT_ROLE==='superadmin'?`<div class="toolbar no-print">${akunPicker()}<button class="btn btn-wa btn-sm" onclick="generateWA('${ath.id}')">💬 Kirim Tagihan WA</button><button class="btn btn-outline btn-sm" onclick="printPage()">🖨️ Print</button></div>`:(CURRENT_ROLE==='athlete'?`<div class="toolbar no-print"><button class="btn btn-outline btn-sm" onclick="openChangePassword()">🔑 Ganti Password</button></div>`:'');
   
   html+=`<div class="student-hero"><div class="student-hero-inner"><div class="student-avatar">${init}</div><div class="student-hero-info" style="flex:1"><h2>${esc(ath.name)}</h2><div class="meta">${ath.ku} · ${esc(ath.school||'-')} · Bergabung ${fmtDate(ath.joinDate)}</div><div class="student-hero-badges"><span class="badge badge-green">✓ ${ath.status}</span><span class="badge badge-blue">📱 ${esc(ath.parentPhone)}</span></div></div></div></div>
     <div class="info-cards-grid">
@@ -2191,6 +2204,8 @@ async function printPage(){
   const sub =
     ACTIVE_PAGE==='presensi'   ? ` · Periode: ${monthName(+PRES_MONTH)} ${PRES_YEAR}` :
     ACTIVE_PAGE==='pembayaran' ? (PAY_TAB==='honor' ? ` · Periode: ${monthName(+HONOR_MONTH)} ${HONOR_YEAR}` : ` · Periode: ${monthName(+PAY_MONTH)} 2026`) :
+    ACTIVE_PAGE==='progres'    ? ` · KU: ${PROG_KU||'Semua'} (${kuAthletes(PROG_KU).length} atlet)` :
+    (ACTIVE_PAGE==='akunsiswa' && CURRENT_ROLE==='superadmin') ? ` · KU: ${AKUN_KU||'Semua'} (${kuAthletes(AKUN_KU).length} atlet)` :
     ACTIVE_PAGE==='bukukas'    ? ` · Periode: ${monthName(+BK_MONTH)} ${BK_YEAR}` :
     ACTIVE_PAGE==='kalender'   ? ` · Periode: ${monthName(+CAL_MONTH)} ${CAL_YEAR}` :
     (ACTIVE_PAGE==='database' && DB_TAB==='jadwal') ? ` · Periode: ${jadwalPeriodText()}` : '';
